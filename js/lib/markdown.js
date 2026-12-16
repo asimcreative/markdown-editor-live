@@ -23,7 +23,9 @@ import { normalizeLabel, parseInline } from './inline.js';
  * @typedef {{ type: 'blockquote', children: Block[], line: number, end: number }} QuoteBlock
  * @typedef {{ task: boolean | null, children: Block[], line: number, end: number }} ListItem
  * @typedef {{ type: 'list', ordered: boolean, start: number, tight: boolean, items: ListItem[], line: number, end: number }} ListBlock
- * @typedef {HeadingBlock | ParagraphBlock | HrBlock | CodeBlock | QuoteBlock | ListBlock} Block
+ * @typedef {'left' | 'center' | 'right' | null} Align
+ * @typedef {{ type: 'table', align: Align[], head: string[], rows: string[][], line: number, end: number }} TableBlock
+ * @typedef {HeadingBlock | ParagraphBlock | HrBlock | CodeBlock | QuoteBlock | ListBlock | TableBlock} Block
  */
 
 const RE_HR = /^ {0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$/;
@@ -102,6 +104,57 @@ function matchListItem(t) {
     start: ordered ? parseInt(m[3], 10) : 1,
     first: rest,
   };
+}
+
+/**
+ * Split a table row on unescaped pipes. Leading and trailing pipes are
+ * optional. Escaped pipes (\|) become a literal | in the cell, also
+ * inside code spans, as in GFM.
+ *
+ * @param {string} row
+ * @returns {string[]}
+ */
+export function splitTableRow(row) {
+  let s = row.trim();
+  if (s.startsWith('|')) s = s.slice(1);
+  if (s.endsWith('|') && !s.endsWith('\\|')) s = s.slice(0, -1);
+  const cells = [];
+  let cell = '';
+  for (let k = 0; k < s.length; k += 1) {
+    const ch = s[k];
+    if (ch === '\\' && s[k + 1] === '|') {
+      cell += '|';
+      k += 1;
+    } else if (ch === '|') {
+      cells.push(cell.trim());
+      cell = '';
+    } else {
+      cell += ch;
+    }
+  }
+  cells.push(cell.trim());
+  return cells;
+}
+
+/**
+ * Parse a GFM delimiter row (`| :--- | :---: | ---: |`) into alignments.
+ *
+ * @param {string} row
+ * @returns {Align[] | null}
+ */
+function parseDelimiterRow(row) {
+  if (!row.includes('|') && !row.includes(':')) return null;
+  if (indentOf(row) >= 4) return null;
+  const cells = splitTableRow(row);
+  /** @type {Align[]} */
+  const align = [];
+  for (const cell of cells) {
+    if (!/^:?-+:?$/.test(cell)) return null;
+    const left = cell.startsWith(':');
+    const right = cell.endsWith(':');
+    align.push(left && right ? 'center' : right ? 'right' : left ? 'left' : null);
+  }
+  return align;
 }
 
 /**
@@ -311,6 +364,25 @@ function parseBlocks(lines, refs) {
       continue;
     }
 
+    // GFM table: a header row, then a delimiter row with the same cell count.
+    if (t.includes('|') && i + 1 < lines.length) {
+      const align = parseDelimiterRow(lines[i + 1].t);
+      const head = splitTableRow(t);
+      if (align && align.length === head.length) {
+        const rows = [];
+        let end = lines[i + 1].n;
+        i += 2;
+        while (i < lines.length && !interruptsParagraph(lines[i].t)) {
+          const cells = splitTableRow(lines[i].t);
+          rows.push(head.map((_, k) => cells[k] ?? ''));
+          end = lines[i].n;
+          i += 1;
+        }
+        out.push({ type: 'table', align, head, rows, line: n, end });
+        continue;
+      }
+    }
+
     // Paragraph, possibly turned into a setext heading.
     const para = [t.replace(/^[ \t]+/, '')];
     let end = n;
@@ -448,6 +520,28 @@ function renderBlocks(blocks, refs, options, ids) {
           out += `<li${liClass}${lineAttr(item)}>${inner}</li>\n`;
         }
         out += `</${tag}>\n`;
+        break;
+      }
+      case 'table': {
+        /** @param {number} k */
+        const alignAttr = (k) => (block.align[k] ? ` style="text-align: ${block.align[k]}"` : '');
+        out += `<div class="table-wrap"${lineAttr(block)}><table>\n<thead>\n<tr>\n`;
+        block.head.forEach((cell, k) => {
+          out += `<th${alignAttr(k)}>${parseInline(cell, refs).html}</th>\n`;
+        });
+        out += '</tr>\n</thead>\n';
+        if (block.rows.length) {
+          out += '<tbody>\n';
+          for (const row of block.rows) {
+            out += '<tr>\n';
+            row.forEach((cell, k) => {
+              out += `<td${alignAttr(k)}>${parseInline(cell, refs).html}</td>\n`;
+            });
+            out += '</tr>\n';
+          }
+          out += '</tbody>\n';
+        }
+        out += '</table></div>\n';
         break;
       }
       case 'blockquote':
