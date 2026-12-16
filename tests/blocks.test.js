@@ -5,7 +5,7 @@ import { parse, render, slugify, toLines } from '../js/lib/markdown.js';
 const md = (src, options) => render(src, options);
 
 test('toLines normalizes line endings, BOM and leading tabs', () => {
-  assert.deepEqual(toLines('﻿a\r\nb\rc\n\td'), [
+  assert.deepEqual(toLines('\uFEFFa\r\nb\rc\n\td'), [
     { t: 'a', n: 0 },
     { t: 'b', n: 1 },
     { t: 'c', n: 2 },

@@ -77,9 +77,14 @@ function updatePreview() {
 
 /** @type {number} */
 let frame = 0;
+const updateLater = debounce(updatePreview, 160);
+
+// Small documents render on the next frame; long ones wait for a short
+// pause in typing so the editor stays responsive.
 function scheduleUpdate() {
   cancelAnimationFrame(frame);
-  frame = requestAnimationFrame(updatePreview);
+  if (source.value.length > 40_000) updateLater();
+  else frame = requestAnimationFrame(updatePreview);
 }
 
 /* ---------- Autosave ---------- */

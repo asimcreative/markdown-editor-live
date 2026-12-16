@@ -108,3 +108,21 @@ test('randomized mixes of dangerous fragments stay safe', () => {
     assertSafe(render(src));
   }
 });
+
+test('deeply nested input does not exhaust the stack', () => {
+  for (const src of ['> '.repeat(5000) + 'deep', '- '.repeat(3000) + 'deep', '1. '.repeat(3000) + 'deep']) {
+    const html = render(src);
+    assert.match(html, /deep/);
+    assertSafe(html);
+  }
+});
+
+test('pathological inline input renders quickly', () => {
+  const inputs = ['*'.repeat(20000), '['.repeat(20000), 'a_'.repeat(20000), '**a'.repeat(10000), '<'.repeat(20000), '![['.repeat(5000), '`'.repeat(5000) + 'x',
+    '*a'.repeat(10000), '~~a'.repeat(10000), '[a]('.repeat(5000), '[a](x "'.repeat(5000), '[a](x)'.repeat(5000)];
+  for (const src of inputs) {
+    const started = performance.now();
+    render(src);
+    assert.ok(performance.now() - started < 2000, `slow on ${JSON.stringify(src.slice(0, 8))}`);
+  }
+});

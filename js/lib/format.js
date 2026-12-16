@@ -112,7 +112,7 @@ export function toggleLinePrefix(state, kind) {
 }
 
 /**
- * Cycle the heading level of the current line(s): none → H1 → H2 → H3 → none.
+ * Cycle the heading level of the current line(s): none -> H1 -> H2 -> H3 -> none.
  *
  * @param {EditState} state
  * @returns {EditState}

@@ -37,7 +37,7 @@ export function titleFromMarkdown(source, fallback = 'Untitled document') {
 export function fileBaseName(title) {
   const base = String(title ?? '')
     .normalize('NFKD')
-    .replace(/[̀-ͯ]/g, '')
+    .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')

@@ -6,7 +6,7 @@
 export const WORDS_PER_MINUTE = 225;
 
 const CJK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u;
-const WORD = /[\p{L}\p{N}\p{M}]+(?:['’._-][\p{L}\p{N}\p{M}]+)*/gu;
+const WORD = /[\p{L}\p{N}\p{M}]+(?:['\u2019._-][\p{L}\p{N}\p{M}]+)*/gu;
 
 /**
  * Strip Markdown syntax that should not count as words: fence lines,

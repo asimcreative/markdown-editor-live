@@ -46,7 +46,7 @@ export function initScrollSync(area, preview, toggle) {
     const rows = [];
     for (const line of area.value.split('\n')) {
       const row = document.createElement('div');
-      row.textContent = line || '​';
+      row.textContent = line || '\u200b';
       rows.push(row);
       fragment.append(row);
     }

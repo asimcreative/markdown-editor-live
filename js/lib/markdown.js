@@ -65,9 +65,9 @@ function expandLeadingTabs(line) {
  */
 export function toLines(source) {
   return String(source ?? '')
-    .replace(/^﻿/, '')
+    .replace(/^\ufeff/, '')
     .replace(/\r\n?/g, '\n')
-    .replace(/\u0000/g, '�')
+    .replace(/\u0000/g, '\ufffd')
     .split('\n')
     .map((t, n) => ({ t: expandLeadingTabs(t), n }));
 }
@@ -200,15 +200,30 @@ function extractRefDefs(text, refs) {
 }
 
 /**
+ * Quotes and lists nested deeper than this are kept as plain text. Real
+ * documents never get close, and it stops crafted input such as thousands
+ * of `>` characters from exhausting the call stack.
+ */
+export const MAX_NESTING = 32;
+
+/**
  * Parse a run of lines into blocks.
  *
  * @param {Line[]} lines
  * @param {RefMap} refs
+ * @param {number} [depth]
  * @returns {Block[]}
  */
-function parseBlocks(lines, refs) {
+function parseBlocks(lines, refs, depth = 0) {
   /** @type {Block[]} */
   const out = [];
+
+  if (depth > MAX_NESTING) {
+    const text = lines.map((line) => line.t.trim()).filter(Boolean).join('\n');
+    if (text) out.push({ type: 'paragraph', text, line: lines[0].n, end: lines[lines.length - 1].n });
+    return out;
+  }
+
   let i = 0;
 
   while (i < lines.length) {
@@ -293,7 +308,7 @@ function parseBlocks(lines, refs) {
         }
         break;
       }
-      out.push({ type: 'blockquote', children: parseBlocks(inner, refs), line: n, end: inner[inner.length - 1].n });
+      out.push({ type: 'blockquote', children: parseBlocks(inner, refs, depth + 1), line: n, end: inner[inner.length - 1].n });
       continue;
     }
 
@@ -351,7 +366,7 @@ function parseBlocks(lines, refs) {
           itemLines[0] = { t: itemLines[0].t.slice(box[0].length), n: itemLines[0].n };
         }
 
-        const children = parseBlocks(itemLines, refs);
+        const children = parseBlocks(itemLines, refs, depth + 1);
         for (let k = 1; k < children.length; k += 1) {
           if (children[k].line - children[k - 1].end > 1) list.tight = false;
         }
@@ -432,11 +447,23 @@ export function parse(source) {
  * @param {string} text
  */
 export function slugify(text) {
+  const value = String(text).toLowerCase();
+  // Fast path for plain ASCII headings, which are the common case.
+  if (/^[\x20-\x7e]*$/.test(value)) {
+    return (
+      value
+        .replace(/[^a-z0-9\s_-]/g, '')
+        .trim()
+        .replace(/[\s_]+/g, '-')
+        .replace(/-+/g, '-')
+        .replace(/^-|-$/g, '') || 'section'
+    );
+  }
   return (
     String(text)
       .toLowerCase()
       .normalize('NFKD')
-      .replace(/[̀-ͯ]/g, '')
+      .replace(/[\u0300-\u036f]/g, '')
       .replace(/[^\p{L}\p{N}\s_-]/gu, '')
       .trim()
       .replace(/[\s_]+/g, '-')

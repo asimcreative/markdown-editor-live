@@ -15,9 +15,9 @@ import { ASCII_PUNCT, decodeEntities, escapeHtml, matchEntity, sanitizeUrl, unes
 /**
  * @typedef {{ type: 'text', value: string }} TextNode
  * @typedef {{ type: 'html', value: string, plain: string }} HtmlNode
- * @typedef {{ type: 'delim', char: string, count: number, orig: number, canOpen: boolean, canClose: boolean }} DelimNode
+ * @typedef {{ type: 'delim', char: string, count: number, orig: number, canOpen: boolean, canClose: boolean, before: string, after: string }} DelimNode
  * @typedef {TextNode | HtmlNode | DelimNode} Node
- * @typedef {{ node: TextNode, image: boolean, active: boolean, delimBottom: number, start: number }} Bracket
+ * @typedef {{ node: TextNode, index: number, image: boolean, active: boolean, delimBottom: number, start: number }} Bracket
  * @typedef {{ dest: string, title: string | null }} LinkRef
  * @typedef {Map<string, LinkRef>} RefMap
  */
@@ -50,7 +50,7 @@ function renderNodes(nodes) {
   for (const node of nodes) {
     if (node.type === 'text') out += escapeHtml(node.value);
     else if (node.type === 'html') out += node.value;
-    else out += node.char.repeat(node.count);
+    else out += node.before + node.char.repeat(node.count) + node.after;
   }
   return out;
 }
@@ -68,51 +68,66 @@ function plainNodes(nodes) {
 
 /**
  * Resolve emphasis between the delimiters in `delims` from index `bottom`.
- * Inserts <em>/<strong>/<del> tags into `nodes` next to the matched runs.
+ * Matched runs collect their <em>/<strong>/<del> tags on the delimiter
+ * node itself (closing tags before the run, opening tags after it). The
+ * delimiters form a linked list so removals are constant time, which keeps
+ * long runs like `*a*a*a...` linear.
  *
- * @param {Node[]} nodes
  * @param {DelimNode[]} delims
  * @param {number} bottom
  */
-function processEmphasis(nodes, delims, bottom) {
+function processEmphasis(delims, bottom) {
   const list = delims.slice(bottom);
+  if (list.length === 0) return;
+
+  /** @type {Map<DelimNode, DelimNode | null>} */
+  const prev = new Map();
+  /** @type {Map<DelimNode, DelimNode | null>} */
+  const next = new Map();
+  list.forEach((d, k) => {
+    prev.set(d, list[k - 1] ?? null);
+    next.set(d, list[k + 1] ?? null);
+  });
+
+  /** @param {DelimNode} d */
+  const remove = (d) => {
+    const before = prev.get(d) ?? null;
+    const after = next.get(d) ?? null;
+    if (before) next.set(before, after);
+    if (after) prev.set(after, before);
+  };
+
   /** @type {Record<string, DelimNode | null>} */
   const openersBottom = {};
-  let ci = 0;
+  /** @type {DelimNode | null} */
+  let closer = list[0];
 
-  while (ci < list.length) {
-    const closer = list[ci];
+  while (closer) {
     if (!closer.canClose || closer.count === 0) {
-      ci += 1;
+      closer = next.get(closer) ?? null;
       continue;
     }
 
     const key = `${closer.char}${closer.canOpen ? 1 : 0}${closer.orig % 3}`;
-    const floorNode = openersBottom[key];
-    const floor = floorNode ? list.indexOf(floorNode) : -1;
+    const floor = key in openersBottom ? openersBottom[key] : undefined;
 
-    let oi = ci - 1;
     /** @type {DelimNode | null} */
-    let opener = null;
-    for (; oi > floor; oi -= 1) {
-      const candidate = list[oi];
-      if (candidate.char !== closer.char || !candidate.canOpen || candidate.count === 0) continue;
-      if (closer.char === '~') {
-        if (candidate.count === closer.count) {
-          opener = candidate;
-          break;
+    let opener = prev.get(closer) ?? null;
+    while (opener && opener !== floor) {
+      if (opener.char === closer.char && opener.canOpen && opener.count > 0) {
+        if (closer.char === '~') {
+          if (opener.count === closer.count) break;
+        } else {
+          const oddMatch =
+            (opener.canClose || closer.canOpen) &&
+            (opener.orig + closer.orig) % 3 === 0 &&
+            !(opener.orig % 3 === 0 && closer.orig % 3 === 0);
+          if (!oddMatch) break;
         }
-        continue;
       }
-      const oddMatch =
-        (candidate.canClose || closer.canOpen) &&
-        (candidate.orig + closer.orig) % 3 === 0 &&
-        !(candidate.orig % 3 === 0 && closer.orig % 3 === 0);
-      if (!oddMatch) {
-        opener = candidate;
-        break;
-      }
+      opener = prev.get(opener) ?? null;
     }
+    if (opener === floor) opener = null;
 
     if (opener) {
       let use;
@@ -126,21 +141,27 @@ function processEmphasis(nodes, delims, bottom) {
       }
       opener.count -= use;
       closer.count -= use;
-      nodes.splice(nodes.indexOf(opener) + 1, 0, html(`<${tag}>`));
-      nodes.splice(nodes.indexOf(closer), 0, html(`</${tag}>`));
+      opener.after = `<${tag}>${opener.after}`;
+      closer.before += `</${tag}>`;
 
       // Delimiters between the pair can no longer match anything.
-      list.splice(oi + 1, ci - oi - 1);
-      ci = oi + 1;
-      if (opener.count === 0) {
-        list.splice(oi, 1);
-        ci -= 1;
+      let between = next.get(opener) ?? null;
+      while (between && between !== closer) {
+        const following = next.get(between) ?? null;
+        remove(between);
+        between = following;
       }
-      if (closer.count === 0) list.splice(ci, 1);
+      if (opener.count === 0) remove(opener);
+      if (closer.count === 0) {
+        const following = next.get(closer) ?? null;
+        remove(closer);
+        closer = following;
+      }
     } else {
-      openersBottom[key] = ci > 0 ? list[ci - 1] : null;
-      if (!closer.canOpen) list.splice(ci, 1);
-      else ci += 1;
+      openersBottom[key] = prev.get(closer) ?? null;
+      const following = next.get(closer) ?? null;
+      if (!closer.canOpen) remove(closer);
+      closer = following;
     }
   }
 }
@@ -169,11 +190,15 @@ function skipSpace(src, i) {
  *
  * @param {string} src
  * @param {number} i
+ * @param {Record<string, number>} memo
  * @returns {{ title: string, end: number } | null}
  */
-function scanTitle(src, i) {
+function scanTitle(src, i, memo) {
   const open = src[i];
   const close = open === '(' ? ')' : open;
+  // A failed scan reached the end without a closing quote, so any later
+  // scan for the same quote will fail too: skip it to stay linear.
+  if (i >= (memo[open] ?? Infinity)) return null;
   for (let k = i + 1; k < src.length; k += 1) {
     const ch = src[k];
     if (ch === '\\') {
@@ -183,6 +208,7 @@ function scanTitle(src, i) {
     if (open === '(' && ch === '(') return null;
     if (ch === close) return { title: src.slice(i + 1, k), end: k + 1 };
   }
+  if (open !== '(') memo[open] = Math.min(memo[open] ?? Infinity, i);
   return null;
 }
 
@@ -191,9 +217,10 @@ function scanTitle(src, i) {
  *
  * @param {string} src
  * @param {number} start
+ * @param {Record<string, number>} memo
  * @returns {{ dest: string, title: string | null, end: number } | null}
  */
-function parseInlineLink(src, start) {
+function parseInlineLink(src, start, memo) {
   let i = skipSpace(src, start + 1);
   let dest = '';
 
@@ -222,7 +249,11 @@ function parseInlineLink(src, start) {
       }
       // eslint-disable-next-line no-control-regex
       if (/[\s\u0000-\u001f]/.test(ch)) break;
-      if (ch === '(') depth += 1;
+      if (ch === '(') {
+        depth += 1;
+        // Same limit as the reference C implementation; keeps scans short.
+        if (depth > 32) return null;
+      }
       if (ch === ')') {
         if (depth === 0) break;
         depth -= 1;
@@ -238,7 +269,7 @@ function parseInlineLink(src, start) {
   /** @type {string | null} */
   let title = null;
   if (i > beforeTitle && (src[i] === '"' || src[i] === "'" || src[i] === '(')) {
-    const scanned = scanTitle(src, i);
+    const scanned = scanTitle(src, i, memo);
     if (!scanned) return null;
     title = scanned.title;
     i = skipSpace(src, scanned.end);
@@ -310,6 +341,8 @@ export function parseInline(src, refs = new Map()) {
   /** @type {Bracket[]} */
   const brackets = [];
   let text = '';
+  /** @type {Record<string, number>} */
+  const titleMemo = {};
 
   const flush = () => {
     if (text) {
@@ -399,7 +432,7 @@ export function parseInline(src, refs = new Map()) {
       }
       flush();
       /** @type {DelimNode} */
-      const node = { type: 'delim', char: ch, count, orig: count, canOpen, canClose };
+      const node = { type: 'delim', char: ch, count, orig: count, canOpen, canClose, before: '', after: '' };
       nodes.push(node);
       delims.push(node);
       i = j;
@@ -413,7 +446,7 @@ export function parseInline(src, refs = new Map()) {
       const node = { type: 'text', value: image ? '![' : '[' };
       nodes.push(node);
       const start = i + (image ? 2 : 1);
-      brackets.push({ node, image, active: true, delimBottom: delims.length, start });
+      brackets.push({ node, index: nodes.length - 1, image, active: true, delimBottom: delims.length, start });
       i = start;
       continue;
     }
@@ -431,7 +464,7 @@ export function parseInline(src, refs = new Map()) {
       let end = i + 1;
 
       if (src[i + 1] === '(') {
-        const inline = parseInlineLink(src, i + 1);
+        const inline = parseInlineLink(src, i + 1, titleMemo);
         if (inline) {
           target = inline;
           end = inline.end;
@@ -463,11 +496,10 @@ export function parseInline(src, refs = new Map()) {
       }
 
       flush();
-      processEmphasis(nodes, delims, bracket.delimBottom);
+      processEmphasis(delims, bracket.delimBottom);
       delims.length = bracket.delimBottom;
-      const index = nodes.indexOf(bracket.node);
-      const children = nodes.splice(index + 1);
-      nodes.splice(index, 1);
+      const children = nodes.splice(bracket.index + 1);
+      nodes.splice(bracket.index, 1);
       const plain = plainNodes(children);
 
       if (bracket.image) {
@@ -548,7 +580,7 @@ export function parseInline(src, refs = new Map()) {
   }
 
   flush();
-  processEmphasis(nodes, delims, 0);
+  processEmphasis(delims, 0);
   return { html: renderNodes(nodes), plain: plainNodes(nodes) };
 }
 
