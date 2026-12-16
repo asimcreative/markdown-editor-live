@@ -1,9 +1,10 @@
+import { buildStandaloneHtml, fileBaseName, titleFromMarkdown } from './lib/export.js';
 import { render } from './lib/markdown.js';
 import { PREVIEW_CSS } from './lib/preview-css.js';
 import { SAMPLE } from './lib/sample.js';
 import { documentStats, formatReadingTime, plural } from './lib/stats.js';
 import { describeSave, loadDraft, saveDraft } from './lib/storage.js';
-import { debounce, toast } from './ui/dom.js';
+import { announce, copyText, debounce, downloadText, toast } from './ui/dom.js';
 import { applyState, initEditor } from './ui/editor.js';
 import { initScrollSync } from './ui/scroll-sync.js';
 import { initTheme } from './ui/theme.js';
@@ -113,6 +114,92 @@ document.getElementById('reset-sample')?.addEventListener('click', () => {
   applyState(source, { value: SAMPLE, start: 0, end: 0 });
   source.scrollTop = 0;
   toast('Sample loaded. Press Ctrl+Z to get your text back.');
+});
+
+/* ---------- Export and import ---------- */
+
+/** Current preview theme for the exported page. */
+function exportTheme() {
+  return /** @type {'light' | 'dark' | 'auto'} */ (preview.dataset.exportTheme || 'auto');
+}
+
+document.getElementById('download-md')?.addEventListener('click', () => {
+  const name = `${fileBaseName(titleFromMarkdown(source.value))}.md`;
+  const text = source.value.endsWith('\n') ? source.value : `${source.value}\n`;
+  downloadText(name, text, 'text/markdown;charset=utf-8');
+  toast(`Downloaded ${name}`);
+});
+
+document.getElementById('download-html')?.addEventListener('click', () => {
+  const name = `${fileBaseName(titleFromMarkdown(source.value))}.html`;
+  downloadText(name, buildStandaloneHtml(source.value, { theme: exportTheme() }), 'text/html;charset=utf-8');
+  toast(`Downloaded ${name}`);
+});
+
+document.getElementById('copy-html')?.addEventListener('click', async () => {
+  const ok = await copyText(render(source.value));
+  toast(ok ? 'HTML copied to the clipboard' : 'Copy failed. Select the preview and copy it instead.', ok ? 'ok' : 'error');
+});
+
+const MAX_FILE_BYTES = 5 * 1024 * 1024;
+
+/** @param {File} file */
+async function openFile(file) {
+  if (file.size > MAX_FILE_BYTES) {
+    toast('That file is larger than 5 MB. Open a smaller Markdown file.', 'error');
+    return;
+  }
+  if (file.type && !/^text\/|markdown/.test(file.type) && !/\.(md|markdown|mdown|txt)$/i.test(file.name)) {
+    toast('Open a Markdown or plain text file.', 'error');
+    return;
+  }
+  const text = await file.text();
+  applyState(source, { value: text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n'), start: 0, end: 0 });
+  source.scrollTop = 0;
+  toast(`Opened ${file.name}. Ctrl+Z brings back your previous text.`);
+}
+
+const fileInput = /** @type {HTMLInputElement | null} */ (document.getElementById('open-file'));
+fileInput?.addEventListener('change', () => {
+  const file = fileInput.files?.[0];
+  if (file) openFile(file);
+  fileInput.value = '';
+});
+
+source.addEventListener('dragover', (event) => {
+  if (event.dataTransfer?.types.includes('Files')) {
+    event.preventDefault();
+    source.classList.add('is-dragover');
+  }
+});
+source.addEventListener('dragleave', () => source.classList.remove('is-dragover'));
+source.addEventListener('drop', (event) => {
+  const file = event.dataTransfer?.files?.[0];
+  source.classList.remove('is-dragover');
+  if (!file) return;
+  event.preventDefault();
+  openFile(file);
+});
+
+/* ---------- Preview links ---------- */
+
+// In-page links jump within the preview; other links open in a new tab so
+// the editor never navigates away from your draft.
+preview.addEventListener('click', (event) => {
+  const link = /** @type {HTMLElement} */ (event.target).closest('a[href]');
+  if (!(link instanceof HTMLAnchorElement)) return;
+  const href = link.getAttribute('href') ?? '';
+  event.preventDefault();
+  if (href.startsWith('#')) {
+    const id = `md-${decodeURIComponent(href.slice(1))}`;
+    const target = [...preview.querySelectorAll('[id]')].find((el) => el.id === id);
+    if (target) {
+      target.scrollIntoView({ block: 'start' });
+      announce(`Jumped to ${target.textContent}`);
+    }
+    return;
+  }
+  window.open(link.href, '_blank', 'noopener,noreferrer');
 });
 
 source.addEventListener('input', () => {
