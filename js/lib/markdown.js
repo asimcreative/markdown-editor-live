@@ -21,7 +21,9 @@ import { normalizeLabel, parseInline } from './inline.js';
  * @typedef {{ type: 'hr', line: number, end: number }} HrBlock
  * @typedef {{ type: 'code', lang: string, text: string, line: number, end: number }} CodeBlock
  * @typedef {{ type: 'blockquote', children: Block[], line: number, end: number }} QuoteBlock
- * @typedef {HeadingBlock | ParagraphBlock | HrBlock | CodeBlock | QuoteBlock} Block
+ * @typedef {{ task: boolean | null, children: Block[], line: number, end: number }} ListItem
+ * @typedef {{ type: 'list', ordered: boolean, start: number, tight: boolean, items: ListItem[], line: number, end: number }} ListBlock
+ * @typedef {HeadingBlock | ParagraphBlock | HrBlock | CodeBlock | QuoteBlock | ListBlock} Block
  */
 
 const RE_HR = /^ {0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$/;
@@ -29,6 +31,8 @@ const RE_ATX = /^ {0,3}(#{1,6})(?=[ \t]|$)(.*)$/;
 const RE_SETEXT = /^ {0,3}(=+|-+)[ \t]*$/;
 const RE_FENCE = /^( {0,3})(`{3,}|~{3,})(.*)$/;
 const RE_QUOTE = /^ {0,3}> ?(.*)$/;
+const RE_LIST = /^( {0,3})([-+*]|(\d{1,9})([.)]))(?=[ \t]|$)/;
+const RE_TASK = /^\[([ xX])\][ \t]+(?=\S)/;
 const RE_REF_DEF =
   /^ {0,3}\[((?:[^\\[\]]|\\.){1,999})\]:[ \t]*\n?[ \t]*(<[^<>\n]*>|\S+)(?:(?:[ \t]+|[ \t]*\n[ \t]*)("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\((?:[^()\\]|\\.)*\)))?[ \t]*(?:\n|$)/;
 
@@ -67,6 +71,40 @@ export function toLines(source) {
 }
 
 /**
+ * Match a list item marker. Returns the content indent (marker width plus
+ * the spaces after it), the marker type and the first line of content.
+ *
+ * @param {string} t
+ */
+function matchListItem(t) {
+  const m = RE_LIST.exec(t);
+  if (!m) return null;
+  let rest = t.slice(m[0].length);
+  if (rest.startsWith('\t')) rest = ' '.repeat(4 - (m[0].length % 4)) + rest.slice(1);
+  const spaces = indentOf(rest);
+  let pad;
+  if (isBlank(rest)) {
+    pad = 1;
+    rest = '';
+  } else if (spaces >= 5) {
+    // Content starts with indented code: only one space belongs to the marker.
+    pad = 1;
+    rest = rest.slice(1);
+  } else {
+    pad = spaces;
+    rest = rest.slice(spaces);
+  }
+  const ordered = m[3] !== undefined;
+  return {
+    indent: m[0].length + pad,
+    ordered,
+    marker: ordered ? m[4] : m[2],
+    start: ordered ? parseInt(m[3], 10) : 1,
+    first: rest,
+  };
+}
+
+/**
  * Does this line start a block that ends a running paragraph?
  *
  * @param {string} t
@@ -76,7 +114,9 @@ function interruptsParagraph(t) {
   if (RE_ATX.test(t) || RE_HR.test(t) || RE_QUOTE.test(t)) return true;
   const fence = RE_FENCE.exec(t);
   if (fence && !(fence[2][0] === '`' && fence[3].includes('`'))) return true;
-  return false;
+  // Only non-empty bullet items and ordered items starting at 1 can interrupt.
+  const item = matchListItem(t);
+  return Boolean(item && item.first !== '' && (!item.ordered || item.start === 1));
 }
 
 /**
@@ -204,6 +244,73 @@ function parseBlocks(lines, refs) {
       continue;
     }
 
+    // List: consecutive items with the same marker type.
+    const first = matchListItem(t);
+    if (first) {
+      /** @type {ListBlock} */
+      const list = { type: 'list', ordered: first.ordered, start: first.start, tight: true, items: [], line: n, end: n };
+      let blankBefore = false;
+
+      while (i < lines.length) {
+        const head = lines[i];
+        const item = matchListItem(head.t);
+        if (!item || item.ordered !== first.ordered || item.marker !== first.marker || RE_HR.test(head.t)) break;
+        if (list.items.length && blankBefore) list.tight = false;
+
+        /** @type {Line[]} */
+        const itemLines = [{ t: item.first, n: head.n }];
+        i += 1;
+        while (i < lines.length) {
+          const line = lines[i];
+          if (isBlank(line.t)) {
+            // An item that starts empty ends at the first blank line.
+            if (item.first === '' && itemLines.length === 1) break;
+            itemLines.push({ t: '', n: line.n });
+            i += 1;
+            continue;
+          }
+          if (indentOf(line.t) >= item.indent) {
+            itemLines.push({ t: line.t.slice(item.indent), n: line.n });
+            i += 1;
+            continue;
+          }
+          const prev = itemLines[itemLines.length - 1];
+          if (!isBlank(prev.t) && !matchListItem(line.t) && !interruptsParagraph(line.t)) {
+            itemLines.push(line);
+            i += 1;
+            continue;
+          }
+          break;
+        }
+
+        blankBefore = false;
+        while (itemLines.length > 1 && isBlank(itemLines[itemLines.length - 1].t)) {
+          itemLines.pop();
+          blankBefore = true;
+        }
+        if (i < lines.length && isBlank(lines[i].t)) blankBefore = true;
+
+        /** @type {boolean | null} */
+        let task = null;
+        const box = RE_TASK.exec(itemLines[0].t);
+        if (box) {
+          task = box[1] !== ' ';
+          itemLines[0] = { t: itemLines[0].t.slice(box[0].length), n: itemLines[0].n };
+        }
+
+        const children = parseBlocks(itemLines, refs);
+        for (let k = 1; k < children.length; k += 1) {
+          if (children[k].line - children[k - 1].end > 1) list.tight = false;
+        }
+        const end = itemLines[itemLines.length - 1].n;
+        list.items.push({ task, children, line: head.n, end });
+        list.end = end;
+      }
+
+      out.push(list);
+      continue;
+    }
+
     // Paragraph, possibly turned into a setext heading.
     const para = [t.replace(/^[ \t]+/, '')];
     let end = n;
@@ -308,6 +415,39 @@ function renderBlocks(blocks, refs, options, ids) {
       case 'code': {
         const cls = block.lang ? ` class="language-${escapeHtml(block.lang)}"` : '';
         out += `<pre${lineAttr(block)}><code${cls}>${escapeHtml(block.text)}</code></pre>\n`;
+        break;
+      }
+      case 'list': {
+        const tag = block.ordered ? 'ol' : 'ul';
+        const startAttr = block.ordered && block.start !== 1 ? ` start="${block.start}"` : '';
+        const taskClass = block.items.some((item) => item.task !== null) ? ' class="contains-task-list"' : '';
+        out += `<${tag}${startAttr}${taskClass}${lineAttr(block)}>\n`;
+        for (const item of block.items) {
+          const box =
+            item.task === null
+              ? ''
+              : `<input type="checkbox" class="task-list-item-checkbox" disabled${item.task ? ' checked' : ''} /> `;
+          const liClass = item.task === null ? '' : ' class="task-list-item"';
+          let inner = '';
+          if (block.tight) {
+            item.children.forEach((child, k) => {
+              if (child.type === 'paragraph') {
+                inner += parseInline(child.text, refs).html;
+                if (k < item.children.length - 1) inner += '\n';
+              } else {
+                if (k === 0) inner += '\n';
+                inner += renderBlocks([child], refs, options, ids);
+              }
+            });
+            inner = box + inner;
+          } else {
+            inner = renderBlocks(item.children, refs, options, ids);
+            inner = box && inner.startsWith('<p') ? inner.replace(/^<p([^>]*)>/, `<p$1>${box}`) : box + inner;
+            inner = `\n${inner}`;
+          }
+          out += `<li${liClass}${lineAttr(item)}>${inner}</li>\n`;
+        }
+        out += `</${tag}>\n`;
         break;
       }
       case 'blockquote':
