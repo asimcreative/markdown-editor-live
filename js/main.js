@@ -6,6 +6,7 @@ import { documentStats, formatReadingTime, plural } from './lib/stats.js';
 import { describeSave, loadDraft, saveDraft } from './lib/storage.js';
 import { announce, copyText, debounce, downloadText, toast } from './ui/dom.js';
 import { applyState, initEditor } from './ui/editor.js';
+import { initPreviewTheme, initViewSwitch } from './ui/options.js';
 import { initScrollSync } from './ui/scroll-sync.js';
 import { initTheme } from './ui/theme.js';
 
@@ -34,9 +35,24 @@ const sync = initScrollSync(
   /** @type {HTMLInputElement | null} */ (document.getElementById('sync-scroll')),
 );
 
+const previewTheme = initPreviewTheme(
+  /** @type {HTMLButtonElement | null} */ (document.getElementById('preview-theme')),
+  preview,
+);
+
 initTheme(/** @type {HTMLButtonElement | null} */ (document.getElementById('theme-toggle')), (theme) => {
-  preview.dataset.theme = theme;
+  previewTheme.setPageTheme(theme);
 });
+
+const VIEW_NAMES = { split: 'Editor and preview side by side', write: 'Editor only', preview: 'Preview only' };
+initViewSwitch(
+  /** @type {HTMLElement} */ (document.querySelector('.view-switch')),
+  /** @type {HTMLElement} */ (document.getElementById('panes')),
+  (view) => {
+    sync.refresh();
+    announce(VIEW_NAMES[/** @type {keyof typeof VIEW_NAMES} */ (view)] ?? '');
+  },
+);
 
 /** @param {string} name @param {string} text */
 function setStat(name, text) {
