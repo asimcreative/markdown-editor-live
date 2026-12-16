@@ -228,3 +228,40 @@ export function diffRange(before, after) {
   }
   return { from: head, to: before.length - tail, text: after.slice(head, after.length - tail) };
 }
+
+const CONTINUE = /^(\s*)(?:([-*+]) \[[ xX]\] |([-*+]) |(\d{1,9})([.)]) |> ?)/;
+
+/**
+ * Handle Enter inside a list item or quote: start the next item with the
+ * same marker, or end the list when the current item is empty. Returns
+ * null when Enter should behave normally.
+ *
+ * @param {EditState} state
+ * @returns {EditState | null}
+ */
+export function continueList(state) {
+  const { value, start, end } = state;
+  if (start !== end) return null;
+  const lineStart = value.lastIndexOf('\n', start - 1) + 1;
+  const nextBreak = value.indexOf('\n', start);
+  const lineEnd = nextBreak === -1 ? value.length : nextBreak;
+  const line = value.slice(lineStart, lineEnd);
+  const m = CONTINUE.exec(line);
+  if (!m || start < lineStart + m[0].length) return null;
+
+  // Enter on an empty item ends the list.
+  if (line.slice(m[0].length).trim() === '') {
+    return { value: value.slice(0, lineStart) + value.slice(lineEnd), start: lineStart, end: lineStart };
+  }
+
+  const indent = m[1];
+  let marker;
+  if (m[2]) marker = `${m[2]} [ ] `;
+  else if (m[3]) marker = `${m[3]} `;
+  else if (m[4]) marker = `${Number(m[4]) + 1}${m[5]} `;
+  else marker = '> ';
+
+  const insert = `\n${indent}${marker}`;
+  const cursor = start + insert.length;
+  return { value: value.slice(0, start) + insert + value.slice(start), start: cursor, end: cursor };
+}

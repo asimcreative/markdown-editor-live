@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   TABLE_TEMPLATE,
+  continueList,
   cycleHeading,
   diffRange,
   insertBlock,
@@ -106,4 +107,28 @@ test('diffRange finds the smallest replacement', () => {
   assert.deepEqual(diffRange('abc', 'abc'), { from: 3, to: 3, text: '' });
   assert.deepEqual(diffRange('aaa', 'aaaa'), { from: 3, to: 3, text: 'a' });
   assert.deepEqual(diffRange('> a\n> b', 'a\nb'), { from: 0, to: 6, text: 'a\n' });
+});
+
+test('continueList starts the next item with the same marker', () => {
+  assert.equal(show(continueList(st('- one‹›'))), '- one\n- ‹›');
+  assert.equal(show(continueList(st('* one‹›'))), '* one\n* ‹›');
+  assert.equal(show(continueList(st('  9. nine‹›'))), '  9. nine\n  10. ‹›');
+  assert.equal(show(continueList(st('1) a‹›'))), '1) a\n2) ‹›');
+  assert.equal(show(continueList(st('- [x] done‹›'))), '- [x] done\n- [ ] ‹›');
+  assert.equal(show(continueList(st('> quote‹›'))), '> quote\n> ‹›');
+});
+
+test('continueList splits an item at the cursor', () => {
+  assert.equal(show(continueList(st('- ab‹›cd'))), '- ab\n- ‹›cd');
+});
+
+test('continueList ends the list on an empty item', () => {
+  assert.equal(show(continueList(st('- one\n- ‹›'))), '- one\n‹›');
+  assert.equal(show(continueList(st('- one\n- [ ] ‹›\nnext'))), '- one\n‹›\nnext');
+});
+
+test('continueList ignores plain lines, selections and the marker itself', () => {
+  assert.equal(continueList(st('plain‹›')), null);
+  assert.equal(continueList(st('- ‹one›')), null);
+  assert.equal(continueList(st('‹›- one')), null);
 });

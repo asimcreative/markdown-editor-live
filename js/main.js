@@ -2,6 +2,7 @@ import { render } from './lib/markdown.js';
 import { PREVIEW_CSS } from './lib/preview-css.js';
 import { SAMPLE } from './lib/sample.js';
 import { documentStats, formatReadingTime, plural } from './lib/stats.js';
+import { initEditor } from './ui/editor.js';
 import { initTheme } from './ui/theme.js';
 
 const source = /** @type {HTMLTextAreaElement} */ (document.getElementById('source'));
@@ -45,6 +46,7 @@ function scheduleUpdate() {
 }
 
 source.addEventListener('input', scheduleUpdate);
+initEditor(source, /** @type {HTMLElement} */ (document.getElementById('toolbar')));
 
 source.value = SAMPLE;
 updatePreview();
