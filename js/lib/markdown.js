@@ -1,0 +1,335 @@
+/**
+ * Block-level Markdown parser and HTML renderer.
+ *
+ * parse() turns source text into a small block tree (headings, paragraphs,
+ * code, quotes, ...) and collects link reference definitions. render()
+ * walks the tree and runs the inline parser over text content. Every node
+ * remembers the source line it starts on so the preview can stay in sync
+ * with the editor.
+ *
+ * No raw HTML is passed through: HTML-looking source is shown as text.
+ */
+
+import { decodeEntities, escapeHtml, unescapeMarkdown } from './escape.js';
+import { normalizeLabel, parseInline } from './inline.js';
+
+/**
+ * @typedef {{ t: string, n: number }} Line
+ * @typedef {import('./inline.js').RefMap} RefMap
+ * @typedef {{ type: 'heading', level: number, text: string, line: number, end: number }} HeadingBlock
+ * @typedef {{ type: 'paragraph', text: string, line: number, end: number }} ParagraphBlock
+ * @typedef {{ type: 'hr', line: number, end: number }} HrBlock
+ * @typedef {{ type: 'code', lang: string, text: string, line: number, end: number }} CodeBlock
+ * @typedef {{ type: 'blockquote', children: Block[], line: number, end: number }} QuoteBlock
+ * @typedef {HeadingBlock | ParagraphBlock | HrBlock | CodeBlock | QuoteBlock} Block
+ */
+
+const RE_HR = /^ {0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$/;
+const RE_ATX = /^ {0,3}(#{1,6})(?=[ \t]|$)(.*)$/;
+const RE_SETEXT = /^ {0,3}(=+|-+)[ \t]*$/;
+const RE_FENCE = /^( {0,3})(`{3,}|~{3,})(.*)$/;
+const RE_QUOTE = /^ {0,3}> ?(.*)$/;
+const RE_REF_DEF =
+  /^ {0,3}\[((?:[^\\[\]]|\\.){1,999})\]:[ \t]*\n?[ \t]*(<[^<>\n]*>|\S+)(?:(?:[ \t]+|[ \t]*\n[ \t]*)("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\((?:[^()\\]|\\.)*\)))?[ \t]*(?:\n|$)/;
+
+/** @param {string} t */
+const isBlank = (t) => /^[ \t]*$/.test(t);
+
+/** @param {string} t */
+const indentOf = (t) => /^ */.exec(t)?.[0].length ?? 0;
+
+/**
+ * Expand tabs in leading whitespace to spaces (tab stops of 4).
+ *
+ * @param {string} line
+ */
+function expandLeadingTabs(line) {
+  const lead = /^[ \t]*/.exec(line)?.[0] ?? '';
+  if (!lead.includes('\t')) return line;
+  let col = 0;
+  for (const ch of lead) col = ch === '\t' ? col + 4 - (col % 4) : col + 1;
+  return ' '.repeat(col) + line.slice(lead.length);
+}
+
+/**
+ * Split source into numbered lines. Handles CRLF, CR and a BOM.
+ *
+ * @param {string} source
+ * @returns {Line[]}
+ */
+export function toLines(source) {
+  return String(source ?? '')
+    .replace(/^﻿/, '')
+    .replace(/\r\n?/g, '\n')
+    .replace(/\u0000/g, '�')
+    .split('\n')
+    .map((t, n) => ({ t: expandLeadingTabs(t), n }));
+}
+
+/**
+ * Does this line start a block that ends a running paragraph?
+ *
+ * @param {string} t
+ */
+function interruptsParagraph(t) {
+  if (isBlank(t)) return true;
+  if (RE_ATX.test(t) || RE_HR.test(t) || RE_QUOTE.test(t)) return true;
+  const fence = RE_FENCE.exec(t);
+  if (fence && !(fence[2][0] === '`' && fence[3].includes('`'))) return true;
+  return false;
+}
+
+/**
+ * Pull link reference definitions off the front of a paragraph.
+ *
+ * @param {string} text
+ * @param {RefMap} refs
+ * @returns {string} what is left of the paragraph
+ */
+function extractRefDefs(text, refs) {
+  let rest = text;
+  for (;;) {
+    const m = RE_REF_DEF.exec(rest);
+    if (!m || m[1].trim() === '') break;
+    const key = normalizeLabel(m[1]);
+    let dest = m[2];
+    if (dest.startsWith('<')) dest = dest.slice(1, -1);
+    const title = m[3] ? m[3].slice(1, -1) : null;
+    if (!refs.has(key)) {
+      refs.set(key, {
+        dest: decodeEntities(unescapeMarkdown(dest)),
+        title: title === null ? null : decodeEntities(unescapeMarkdown(title)),
+      });
+    }
+    rest = rest.slice(m[0].length);
+  }
+  return rest;
+}
+
+/**
+ * Parse a run of lines into blocks.
+ *
+ * @param {Line[]} lines
+ * @param {RefMap} refs
+ * @returns {Block[]}
+ */
+function parseBlocks(lines, refs) {
+  /** @type {Block[]} */
+  const out = [];
+  let i = 0;
+
+  while (i < lines.length) {
+    const { t, n } = lines[i];
+
+    if (isBlank(t)) {
+      i += 1;
+      continue;
+    }
+
+    // Indented code block.
+    if (indentOf(t) >= 4) {
+      const start = i;
+      let last = i;
+      while (i < lines.length && (isBlank(lines[i].t) || indentOf(lines[i].t) >= 4)) {
+        if (!isBlank(lines[i].t)) last = i;
+        i += 1;
+      }
+      const body = lines.slice(start, last + 1).map((line) => line.t.slice(4));
+      i = last + 1;
+      out.push({ type: 'code', lang: '', text: `${body.join('\n')}\n`, line: n, end: lines[last].n });
+      continue;
+    }
+
+    // Fenced code block.
+    const fence = RE_FENCE.exec(t);
+    if (fence && !(fence[2][0] === '`' && fence[3].includes('`'))) {
+      const indent = fence[1].length;
+      const marker = fence[2];
+      const lang = unescapeMarkdown(decodeEntities(fence[3].trim().split(/\s+/)[0] ?? ''));
+      const closer = new RegExp(`^ {0,3}${marker[0] === '`' ? '`' : '~'}{${marker.length},}[ \\t]*$`);
+      const body = [];
+      let end = n;
+      i += 1;
+      while (i < lines.length) {
+        const line = lines[i];
+        end = line.n;
+        i += 1;
+        if (closer.test(line.t)) break;
+        const strip = Math.min(indent, indentOf(line.t));
+        body.push(line.t.slice(strip));
+      }
+      out.push({ type: 'code', lang, text: body.length ? `${body.join('\n')}\n` : '', line: n, end });
+      continue;
+    }
+
+    // ATX heading.
+    const atx = RE_ATX.exec(t);
+    if (atx) {
+      const text = atx[2]
+        .replace(/(?:^|[ \t]+)#+[ \t]*$/, '')
+        .trim();
+      out.push({ type: 'heading', level: atx[1].length, text, line: n, end: n });
+      i += 1;
+      continue;
+    }
+
+    // Thematic break.
+    if (RE_HR.test(t)) {
+      out.push({ type: 'hr', line: n, end: n });
+      i += 1;
+      continue;
+    }
+
+    // Block quote, with lazy paragraph continuation.
+    if (RE_QUOTE.test(t)) {
+      /** @type {Line[]} */
+      const inner = [];
+      while (i < lines.length) {
+        const line = lines[i];
+        const quoted = RE_QUOTE.exec(line.t);
+        if (quoted) {
+          inner.push({ t: expandLeadingTabs(quoted[1]), n: line.n });
+          i += 1;
+          continue;
+        }
+        const prev = inner[inner.length - 1];
+        if (prev && !isBlank(prev.t) && !interruptsParagraph(line.t)) {
+          inner.push(line);
+          i += 1;
+          continue;
+        }
+        break;
+      }
+      out.push({ type: 'blockquote', children: parseBlocks(inner, refs), line: n, end: inner[inner.length - 1].n });
+      continue;
+    }
+
+    // Paragraph, possibly turned into a setext heading.
+    const para = [t.replace(/^[ \t]+/, '')];
+    let end = n;
+    /** @type {number} */
+    let setext = 0;
+    i += 1;
+    while (i < lines.length) {
+      const line = lines[i];
+      const underline = RE_SETEXT.exec(line.t);
+      if (underline) {
+        setext = underline[1][0] === '=' ? 1 : 2;
+        end = line.n;
+        i += 1;
+        break;
+      }
+      if (interruptsParagraph(line.t)) break;
+      para.push(line.t.replace(/^[ \t]+/, ''));
+      end = line.n;
+      i += 1;
+    }
+
+    const rest = extractRefDefs(para.join('\n'), refs);
+    if (rest.trim() === '') continue;
+    const text = rest.replace(/[ \t]+$/, '');
+    out.push(setext ? { type: 'heading', level: setext, text, line: n, end } : { type: 'paragraph', text, line: n, end });
+  }
+
+  return out;
+}
+
+/**
+ * Parse Markdown source into a block tree and reference map.
+ *
+ * @param {string} source
+ * @returns {{ blocks: Block[], refs: RefMap }}
+ */
+export function parse(source) {
+  /** @type {RefMap} */
+  const refs = new Map();
+  const blocks = parseBlocks(toLines(source), refs);
+  return { blocks, refs };
+}
+
+/**
+ * Turn heading text into an id: lower case, letters, digits and hyphens.
+ *
+ * @param {string} text
+ */
+export function slugify(text) {
+  return (
+    String(text)
+      .toLowerCase()
+      .normalize('NFKD')
+      .replace(/[̀-ͯ]/g, '')
+      .replace(/[^\p{L}\p{N}\s_-]/gu, '')
+      .trim()
+      .replace(/[\s_]+/g, '-')
+      .replace(/-+/g, '-')
+      .replace(/^-|-$/g, '') || 'section'
+  );
+}
+
+/**
+ * @typedef {object} RenderOptions
+ * @property {boolean} [sourceLines] add data-line attributes for scroll sync
+ * @property {boolean} [headingIds] add id attributes to headings (default true)
+ * @property {string} [idPrefix] prefix for heading ids, to avoid clashing with page ids
+ */
+
+/**
+ * @param {Block[]} blocks
+ * @param {RefMap} refs
+ * @param {Required<RenderOptions>} options
+ * @param {Map<string, number>} ids
+ * @returns {string}
+ */
+function renderBlocks(blocks, refs, options, ids) {
+  /** @param {{ line: number }} block */
+  const lineAttr = (block) => (options.sourceLines ? ` data-line="${block.line}"` : '');
+  let out = '';
+
+  for (const block of blocks) {
+    switch (block.type) {
+      case 'heading': {
+        const { html, plain } = parseInline(block.text, refs);
+        let idAttr = '';
+        if (options.headingIds) {
+          const base = slugify(plain);
+          const seen = ids.get(base) ?? 0;
+          ids.set(base, seen + 1);
+          idAttr = ` id="${escapeHtml(options.idPrefix + (seen ? `${base}-${seen}` : base))}"`;
+        }
+        out += `<h${block.level}${idAttr}${lineAttr(block)}>${html}</h${block.level}>\n`;
+        break;
+      }
+      case 'paragraph':
+        out += `<p${lineAttr(block)}>${parseInline(block.text, refs).html}</p>\n`;
+        break;
+      case 'hr':
+        out += `<hr${lineAttr(block)} />\n`;
+        break;
+      case 'code': {
+        const cls = block.lang ? ` class="language-${escapeHtml(block.lang)}"` : '';
+        out += `<pre${lineAttr(block)}><code${cls}>${escapeHtml(block.text)}</code></pre>\n`;
+        break;
+      }
+      case 'blockquote':
+        out += `<blockquote${lineAttr(block)}>\n${renderBlocks(block.children, refs, options, ids)}</blockquote>\n`;
+        break;
+      default:
+        break;
+    }
+  }
+
+  return out;
+}
+
+/**
+ * Render Markdown to an HTML string.
+ *
+ * @param {string} source
+ * @param {RenderOptions} [options]
+ */
+export function render(source, options = {}) {
+  const { blocks, refs } = parse(source);
+  /** @type {Required<RenderOptions>} */
+  const opts = { sourceLines: false, headingIds: true, idPrefix: '', ...options };
+  return renderBlocks(blocks, refs, opts, new Map());
+}
