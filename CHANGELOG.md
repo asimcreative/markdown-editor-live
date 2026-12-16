@@ -1,0 +1,19 @@
+# Changelog
+
+All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
+
+## 1.0.0 - 2026-12-16
+
+### Added
+
+- Split-pane Markdown editor with a live preview and Split, Write and Preview layouts.
+- Markdown renderer close to CommonMark: headings, emphasis, strikethrough, inline and reference links, images, autolinks, bare URLs, nested lists, task lists, fenced and indented code, block quotes, horizontal rules and GFM tables with alignment.
+- Strict HTML escaping with no raw HTML passthrough and URL checks that block `javascript:`, `vbscript:` and `data:` links.
+- Scroll sync between the editor and the preview based on source line anchors.
+- Formatting toolbar, keyboard shortcuts and list continuation on Enter.
+- Word, character and line counts with reading time.
+- Autosave to `localStorage` with save status.
+- Export to `.md` and to a standalone `.html` page with inline styles and a script-blocking Content-Security-Policy; Copy HTML.
+- Open or drop `.md` and `.txt` files.
+- Dark and light page themes and a separate preview theme.
+- Unit tests for the renderer, escaping, formatting operations, stats, export, scroll mapping and storage.
