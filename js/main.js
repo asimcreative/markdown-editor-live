@@ -5,6 +5,7 @@ import { documentStats, formatReadingTime, plural } from './lib/stats.js';
 import { describeSave, loadDraft, saveDraft } from './lib/storage.js';
 import { debounce, toast } from './ui/dom.js';
 import { applyState, initEditor } from './ui/editor.js';
+import { initScrollSync } from './ui/scroll-sync.js';
 import { initTheme } from './ui/theme.js';
 
 const source = /** @type {HTMLTextAreaElement} */ (document.getElementById('source'));
@@ -25,6 +26,12 @@ function storage() {
 const style = document.createElement('style');
 style.textContent = PREVIEW_CSS;
 document.head.append(style);
+
+const sync = initScrollSync(
+  source,
+  preview,
+  /** @type {HTMLInputElement | null} */ (document.getElementById('sync-scroll')),
+);
 
 initTheme(/** @type {HTMLButtonElement | null} */ (document.getElementById('theme-toggle')), (theme) => {
   preview.dataset.theme = theme;
@@ -48,6 +55,7 @@ function updatePreview() {
   setStat('chars', plural(s.characters, 'character'));
   setStat('time', formatReadingTime(s.minutes));
   setStat('lines', plural(s.lines, 'line'));
+  sync.refresh();
 }
 
 /** @type {number} */

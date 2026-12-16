@@ -1122,3 +1122,10 @@ kbd {
     padding: 0;
   }
 }
+
+/* Keep jump targets clear of the sticky header. */
+.app,
+.source,
+.info h2 {
+  scroll-margin-top: 80px;
+}
