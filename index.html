@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Markdown Editor with Live Preview: free, private, works offline</title>
+  <meta name="description" content="Free online Markdown editor with a live side-by-side preview. GitHub-style tables and task lists, safe HTML output, autosave, word count and export to .md or standalone .html. Runs entirely in your browser.">
+  <meta name="author" content="Muhammad Asim Saleem">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#030807" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <link rel="canonical" href="https://asimcreative.github.io/markdown-editor-live/">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Markdown Editor Live">
+  <meta property="og:title" content="Markdown Editor with Live Preview">
+  <meta property="og:description" content="Write Markdown and see it rendered as you type. Tables, task lists, autosave and export to .md or .html. Private: nothing leaves your browser.">
+  <meta property="og:url" content="https://asimcreative.github.io/markdown-editor-live/">
+  <meta property="og:image" content="https://asimcreative.github.io/markdown-editor-live/assets/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Markdown Editor Live: a split-pane editor with Markdown on the left and the rendered preview on the right">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Markdown Editor with Live Preview">
+  <meta name="twitter:description" content="Write Markdown and see it rendered as you type. Private, offline, free.">
+  <meta name="twitter:image" content="https://asimcreative.github.io/markdown-editor-live/assets/og-image.png">
+
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+  <script>
+    // Apply the saved or system theme before first paint to avoid a flash.
+    (function () {
+      var theme = null;
+      try { theme = localStorage.getItem('mel-theme'); } catch (e) {}
+      if (theme !== 'light' && theme !== 'dark') {
+        theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+      }
+      document.documentElement.setAttribute('data-theme', theme);
+    })();
+  </script>
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" hidden>
+    <symbol id="i-logo" viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M6 15V9l2.5 3L11 9v6M15.5 9v6M13.5 13l2 2 2-2"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.5 13.4A8.5 8.5 0 1 1 10.6 3.5a6.6 6.6 0 0 0 9.9 9.9Z"/></symbol>
+    <symbol id="i-code" viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9.5" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="i-wifi-off" viewBox="0 0 24 24"><path d="M3 3l18 18M8.5 16.4a5 5 0 0 1 7 0M5 12.9a10 10 0 0 1 5.2-2.7M19 12.9a10 10 0 0 0-2.4-1.7M2 9.4a15 15 0 0 1 4.3-2.8M22 9.4A15 15 0 0 0 11 5.6M12 20h.01"/></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 4h11l3 3v12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4Z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6.5 9.5 17 4 11.5"/></symbol>
+    <symbol id="i-bold" viewBox="0 0 24 24"><path d="M7 5h6a3.5 3.5 0 0 1 0 7H7zM7 12h7a3.5 3.5 0 0 1 0 7H7z"/></symbol>
+    <symbol id="i-italic" viewBox="0 0 24 24"><path d="M10 5h8M6 19h8M14.5 5l-5 14"/></symbol>
+    <symbol id="i-strike" viewBox="0 0 24 24"><path d="M4 12h16M16.5 7.5C16 6 14.5 5 12 5 9 5 7.5 6.5 7.5 8.3c0 1.4.9 2.5 3 3.2M8 16.5c.6 1.6 2.2 2.5 4.3 2.5 2.8 0 4.4-1.4 4.4-3.3 0-.8-.2-1.4-.7-1.9"/></symbol>
+    <symbol id="i-heading" viewBox="0 0 24 24"><path d="M6 5v14M18 5v14M6 12h12"/></symbol>
+    <symbol id="i-quote" viewBox="0 0 24 24"><path d="M5 6v12M9 8h10M9 12h10M9 16h6"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r=".6"/><circle cx="4.5" cy="12" r=".6"/><circle cx="4.5" cy="18" r=".6"/></symbol>
+    <symbol id="i-list-ol" viewBox="0 0 24 24"><path d="M10 6h10M10 12h10M10 18h10M4 4.5l1.5-.5v4M3.5 10.5c.3-.6.8-1 1.5-1s1.3.5 1.3 1.1c0 .9-2.8 2.1-2.8 3.4h2.8M3.6 16.2h2.6l-1.5 1.6c.9 0 1.7.4 1.7 1.2s-.7 1.3-1.5 1.3c-.6 0-1.1-.2-1.4-.6"/></symbol>
+    <symbol id="i-task" viewBox="0 0 24 24"><rect x="3.5" y="4" width="6" height="6" rx="1.5"/><path d="m4.8 7 1.3 1.3L8.4 6M13 7h8M3.5 15.5h6v5h-6zM13 18h8"/></symbol>
+    <symbol id="i-inline-code" viewBox="0 0 24 24"><path d="m9 8-4 4 4 4M15 8l4 4-4 4"/></symbol>
+    <symbol id="i-codeblock" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m10 10-2 2 2 2M14 10l2 2-2 2"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="m21 16-5-5-9 8.5"/></symbol>
+    <symbol id="i-table" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M3 10h18M3 15h18M10 10v9.5"/></symbol>
+    <symbol id="i-hr" viewBox="0 0 24 24"><path d="M3 12h18M7 7h10M7 17h10" opacity=".9"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11.5M7 11l5 5 5-5M5 20h14"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11.5" height="11.5" rx="2.5"/><path d="M5.5 15H5a1.5 1.5 0 0 1-1.5-1.5V5A1.5 1.5 0 0 1 5 3.5h8.5A1.5 1.5 0 0 1 15 5v.5"/></symbol>
+    <symbol id="i-open" viewBox="0 0 24 24"><path d="M3.5 7.5V18a1.5 1.5 0 0 0 1.5 1.5h14a1.5 1.5 0 0 0 1.5-1.5V9.5A1.5 1.5 0 0 0 19 8h-7l-2-2.5H5A1.5 1.5 0 0 0 3.5 7v.5Z"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5"/></symbol>
+    <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3.5a8.5 8.5 0 0 0 0 17c1.2 0 1.8-.8 1.8-1.7 0-1.3-1.1-1.6-1.1-2.7 0-.9.7-1.6 1.6-1.6H17a3.5 3.5 0 0 0 3.5-3.5c0-4.1-3.8-7.5-8.5-7.5Z"/><circle cx="7.5" cy="11" r=".9"/><circle cx="10" cy="7.3" r=".9"/><circle cx="14.5" cy="7.3" r=".9"/></symbol>
+    <symbol id="i-sync" viewBox="0 0 24 24"><path d="M7 4v16M4 7l3-3 3 3M17 20V4M14 17l3 3 3-3"/></symbol>
+  </svg>
+
+  <a class="skip-link" href="#source">Skip to the editor</a>
+
+  <noscript>
+    <div class="noscript-banner">This editor needs JavaScript. Everything runs locally in your browser; nothing is sent anywhere.</div>
+  </noscript>
+
+  <div class="file-banner" id="file-banner" hidden>
+    This page uses JavaScript modules, which browsers do not load from <code>file://</code>.
+    Run <code>npx serve .</code> in this folder and open the address it prints.
+  </div>
+
+  <header class="site-header">
+    <div class="wrap wrap-wide header-inner">
+      <a class="brand" href="./" aria-label="Markdown Editor Live, home">
+        <span class="brand-mark" aria-hidden="true"><svg class="icon"><use href="#i-logo"/></svg></span>
+        <span class="brand-name">Markdown Editor <span>Live</span></span>
+      </a>
+      <div class="header-actions">
+        <a class="icon-btn" href="https://github.com/asimcreative/markdown-editor-live" aria-label="Source code on GitHub">
+          <svg class="icon" aria-hidden="true"><use href="#i-code"/></svg>
+        </a>
+        <button class="icon-btn theme-toggle" type="button" id="theme-toggle" aria-label="Switch to light theme">
+          <svg class="icon icon-moon" aria-hidden="true"><use href="#i-moon"/></svg>
+          <svg class="icon icon-sun" aria-hidden="true"><use href="#i-sun"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero wrap" aria-labelledby="hero-title">
+      <h1 id="hero-title">Markdown editor with <span class="accent">live preview</span></h1>
+      <p class="lede">
+        Write Markdown on the left and watch it render on the right as you type. Tables, task lists,
+        code blocks and autosave included. Export a clean <code>.md</code> file or a standalone <code>.html</code> page.
+      </p>
+      <ul class="chips" aria-label="Highlights">
+        <li><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg> Nothing leaves your browser</li>
+        <li><svg class="icon" aria-hidden="true"><use href="#i-wifi-off"/></svg> Works offline</li>
+        <li><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg> Autosaves on this device</li>
+      </ul>
+    </section>
+
+    <section class="wrap wrap-wide app" id="editor" aria-label="Markdown editor">
+      <div class="app-card">
+        <div class="app-bar">
+          <div class="toolbar" id="toolbar" role="toolbar" aria-label="Formatting" aria-controls="source">
+            <button type="button" class="tool" data-action="bold" aria-label="Bold" title="Bold (Ctrl+B)"><svg class="icon" aria-hidden="true"><use href="#i-bold"/></svg></button>
+            <button type="button" class="tool" data-action="italic" aria-label="Italic" title="Italic (Ctrl+I)"><svg class="icon" aria-hidden="true"><use href="#i-italic"/></svg></button>
+            <button type="button" class="tool" data-action="strike" aria-label="Strikethrough" title="Strikethrough"><svg class="icon" aria-hidden="true"><use href="#i-strike"/></svg></button>
+            <span class="tool-sep" aria-hidden="true"></span>
+            <button type="button" class="tool" data-action="heading" aria-label="Heading, cycles through levels 1 to 3" title="Heading (Ctrl+H cycles H1 to H3)"><svg class="icon" aria-hidden="true"><use href="#i-heading"/></svg></button>
+            <button type="button" class="tool" data-action="quote" aria-label="Quote" title="Quote"><svg class="icon" aria-hidden="true"><use href="#i-quote"/></svg></button>
+            <button type="button" class="tool" data-action="bullet" aria-label="Bulleted list" title="Bulleted list"><svg class="icon" aria-hidden="true"><use href="#i-list"/></svg></button>
+            <button type="button" class="tool" data-action="ordered" aria-label="Numbered list" title="Numbered list"><svg class="icon" aria-hidden="true"><use href="#i-list-ol"/></svg></button>
+            <button type="button" class="tool" data-action="task" aria-label="Task list" title="Task list"><svg class="icon" aria-hidden="true"><use href="#i-task"/></svg></button>
+            <span class="tool-sep" aria-hidden="true"></span>
+            <button type="button" class="tool" data-action="code" aria-label="Inline code" title="Inline code (Ctrl+E)"><svg class="icon" aria-hidden="true"><use href="#i-inline-code"/></svg></button>
+            <button type="button" class="tool" data-action="codeblock" aria-label="Code block" title="Code block"><svg class="icon" aria-hidden="true"><use href="#i-codeblock"/></svg></button>
+            <button type="button" class="tool" data-action="link" aria-label="Link" title="Link (Ctrl+K)"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg></button>
+            <button type="button" class="tool" data-action="image" aria-label="Image" title="Image"><svg class="icon" aria-hidden="true"><use href="#i-image"/></svg></button>
+            <button type="button" class="tool" data-action="table" aria-label="Table" title="Table"><svg class="icon" aria-hidden="true"><use href="#i-table"/></svg></button>
+            <button type="button" class="tool" data-action="hr" aria-label="Horizontal rule" title="Horizontal rule"><svg class="icon" aria-hidden="true"><use href="#i-hr"/></svg></button>
+          </div>
+
+          <div class="view-switch" role="radiogroup" aria-label="Layout">
+            <button type="button" role="radio" aria-checked="true" data-view="split">Split</button>
+            <button type="button" role="radio" aria-checked="false" data-view="write">Write</button>
+            <button type="button" role="radio" aria-checked="false" data-view="preview">Preview</button>
+          </div>
+        </div>
+
+        <div class="panes" id="panes" data-view="split">
+          <section class="pane pane-editor" aria-labelledby="source-label">
+            <div class="pane-head">
+              <label class="pane-label" id="source-label" for="source">Markdown</label>
+              <div class="pane-actions">
+                <label class="btn btn-ghost btn-xs file-btn">
+                  <svg class="icon" aria-hidden="true"><use href="#i-open"/></svg><span>Open</span>
+                  <input type="file" id="open-file" accept=".md,.markdown,.mdown,.txt,text/markdown,text/plain" class="sr-only">
+                </label>
+                <button type="button" class="btn btn-ghost btn-xs" id="reset-sample"><svg class="icon" aria-hidden="true"><use href="#i-reset"/></svg><span>Sample</span></button>
+              </div>
+            </div>
+            <textarea id="source" class="source" spellcheck="true" autocapitalize="sentences" aria-describedby="source-help" placeholder="Start typing Markdown here..."></textarea>
+            <p class="sr-only" id="source-help">Markdown source. The preview updates as you type. Ctrl+B bold, Ctrl+I italic, Ctrl+K link. Press Tab to leave the editor.</p>
+          </section>
+
+          <section class="pane pane-preview" aria-labelledby="preview-label">
+            <div class="pane-head">
+              <h2 class="pane-label" id="preview-label">Preview</h2>
+              <div class="pane-actions">
+                <label class="toggle" title="Keep the editor and preview scrolled to the same place">
+                  <input type="checkbox" id="sync-scroll" checked>
+                  <span class="toggle-ui" aria-hidden="true"></span>
+                  <span>Sync scroll</span>
+                </label>
+                <button type="button" class="btn btn-ghost btn-xs" id="preview-theme" aria-describedby="preview-theme-value">
+                  <svg class="icon" aria-hidden="true"><use href="#i-palette"/></svg><span id="preview-theme-value">Auto</span>
+                </button>
+              </div>
+            </div>
+            <article class="preview md-body" id="preview" data-theme="dark" tabindex="0" aria-label="Rendered preview"></article>
+          </section>
+        </div>
+
+        <div class="app-foot">
+          <p class="stats" id="stats">
+            <span data-stat="words">0 words</span>
+            <span data-stat="chars">0 characters</span>
+            <span data-stat="time">No reading time</span>
+            <span data-stat="lines">0 lines</span>
+          </p>
+          <p class="save-state" id="save-state"><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg><span>Not saved yet</span></p>
+          <div class="exports">
+            <button type="button" class="btn btn-ghost btn-sm" id="copy-html"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg>Copy HTML</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="download-md"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>.md</button>
+            <button type="button" class="btn btn-primary btn-sm" id="download-html"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>.html</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="wrap info" aria-labelledby="how-title">
+      <h2 id="how-title">How to use the Markdown editor</h2>
+      <ol class="steps">
+        <li><strong>Write or paste Markdown</strong> in the left pane, or open a <code>.md</code> file from your device. You can also drop a file onto the editor.</li>
+        <li><strong>Watch the preview</strong> on the right. It updates as you type, and scrolling one pane scrolls the other.</li>
+        <li><strong>Format quickly</strong> with the toolbar or shortcuts: <kbd>Ctrl</kbd>+<kbd>B</kbd> bold, <kbd>Ctrl</kbd>+<kbd>I</kbd> italic, <kbd>Ctrl</kbd>+<kbd>K</kbd> link, <kbd>Ctrl</kbd>+<kbd>E</kbd> inline code, <kbd>Ctrl</kbd>+<kbd>H</kbd> heading. On a Mac use <kbd>Cmd</kbd>. Press <kbd>Enter</kbd> in a list to continue it.</li>
+        <li><strong>Keep your work.</strong> Your draft is saved in this browser as you type and comes back when you return. Download a <code>.md</code> file to keep a copy anywhere.</li>
+        <li><strong>Publish.</strong> Download a standalone <code>.html</code> page with styles built in, or copy the HTML into your CMS or email.</li>
+      </ol>
+
+      <h2 id="syntax-title">Supported Markdown</h2>
+      <div class="table-scroll">
+        <table class="syntax">
+          <caption class="sr-only">Markdown syntax and what it produces</caption>
+          <thead><tr><th scope="col">You type</th><th scope="col">You get</th></tr></thead>
+          <tbody>
+            <tr><td><code># Heading</code> to <code>###### Heading</code></td><td>Headings, levels 1 to 6 (underlined <code>===</code> / <code>---</code> also work)</td></tr>
+            <tr><td><code>**bold**</code>, <code>_italic_</code>, <code>~~strike~~</code></td><td><strong>bold</strong>, <em>italic</em>, <del>strike</del></td></tr>
+            <tr><td><code>[text](https://example.com "title")</code></td><td>A link (reference links <code>[text][id]</code> too)</td></tr>
+            <tr><td><code>![alt](image.png)</code></td><td>An image</td></tr>
+            <tr><td><code>- item</code>, <code>1. item</code></td><td>Bulleted and numbered lists; indent to nest</td></tr>
+            <tr><td><code>- [ ] todo</code>, <code>- [x] done</code></td><td>Task list with checkboxes</td></tr>
+            <tr><td><code>&gt; quote</code></td><td>Block quote</td></tr>
+            <tr><td><code>`code`</code> and <code>```js</code> fences</td><td>Inline code and code blocks with a <code>language-js</code> class</td></tr>
+            <tr><td><code>| a | b |</code> + <code>|---|:-:|</code></td><td>Tables with left, center or right aligned columns</td></tr>
+            <tr><td><code>---</code></td><td>Horizontal rule</td></tr>
+            <tr><td><code>https://example.com</code></td><td>Plain URLs become links</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="faq-title">Questions</h2>
+      <div class="faq">
+        <details>
+          <summary>Is my text uploaded anywhere?</summary>
+          <p>No. The Markdown is parsed and rendered by JavaScript in this page. There is no server, no analytics and no tracking. You can disconnect from the internet and keep writing.</p>
+        </details>
+        <details>
+          <summary>Where is my draft stored?</summary>
+          <p>In your browser's local storage on this device only. Clearing site data removes it, so download a <code>.md</code> copy of anything important.</p>
+        </details>
+        <details>
+          <summary>Can I use HTML inside the Markdown?</summary>
+          <p>Raw HTML is shown as text instead of being run. This keeps pasted content from injecting scripts or tracking pixels into the preview or the exported page. Links that use <code>javascript:</code> or similar schemes are removed.</p>
+        </details>
+        <details>
+          <summary>What does the exported HTML file contain?</summary>
+          <p>A single page with the rendered document and its styles inline. It loads nothing from the internet (apart from images you linked) and blocks scripts with a Content-Security-Policy.</p>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p class="privacy">
+        <svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg>
+        <span>Everything runs in your browser. Nothing you type leaves this page and there is no tracking.</span>
+      </p>
+      <p>
+        Built by <a href="https://www.asimsaleem.dev">Muhammad Asim Saleem</a>
+        &middot; <a href="https://github.com/asimcreative/markdown-editor-live">Source on GitHub</a>
+      </p>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+  <p class="sr-only" id="announcer" aria-live="polite" aria-atomic="true"></p>
+
+  <script>
+    if (location.protocol === 'file:') {
+      document.getElementById('file-banner').hidden = false;
+    }
+  </script>
+</body>
+</html>
