@@ -1,0 +1,33 @@
+{
+  "name": "markdown-editor-live",
+  "version": "1.0.0",
+  "description": "Split-pane Markdown editor with live preview, GFM tables and task lists, safe HTML output, autosave and export to .md or standalone .html. Runs entirely in the browser.",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "test": "node --test",
+    "start": "npx serve ."
+  },
+  "keywords": [
+    "markdown",
+    "markdown editor",
+    "live preview",
+    "commonmark",
+    "gfm",
+    "markdown to html",
+    "offline"
+  ],
+  "author": "Muhammad Asim Saleem (https://www.asimsaleem.dev)",
+  "license": "MIT",
+  "homepage": "https://asimcreative.github.io/markdown-editor-live/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/asimcreative/markdown-editor-live.git"
+  },
+  "bugs": {
+    "url": "https://github.com/asimcreative/markdown-editor-live/issues"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
