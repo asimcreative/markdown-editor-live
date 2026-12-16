@@ -44,6 +44,7 @@ const NAMED_ENTITIES = {
   gt: '>',
   quot: '"',
   apos: "'",
+  colon: ':',
   nbsp: ' ',
   copy: '©',
   reg: '®',
