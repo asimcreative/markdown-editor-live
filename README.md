@@ -6,8 +6,7 @@ A fast, private Markdown editor with a live side-by-side preview. Write on the l
 
 ![Markdown Editor Live: Markdown on the left, rendered preview on the right](assets/og-image.png)
 
-[![CI](https://github.com/asimcreative/markdown-editor-live/actions/workflows/ci.yml/badge.svg)](https://github.com/asimcreative/markdown-editor-live/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-00a67d.svg)](LICENSE)
+[![CI](https://github.com/asimcreative/markdown-editor-live/actions/workflows/ci.yml/badge.svg)](https://github.com/asimcreative/markdown-editor-live/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-00a67d.svg)](LICENSE)
 ![No dependencies](https://img.shields.io/badge/dependencies-0-00a67d.svg)
 ![Runs in the browser](https://img.shields.io/badge/runs-in%20your%20browser-00a67d.svg)
 
