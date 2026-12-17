@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Markdown Editor with Live Preview: free, private, works offline</title>
-  <meta name="description" content="Free online Markdown editor with a live side-by-side preview. GitHub-style tables and task lists, safe HTML output, autosave, word count and export to .md or standalone .html. Runs entirely in your browser.">
+  <title>Online Markdown Editor with Live Preview: Free and Private</title>
+  <meta name="description" content="Free online Markdown editor with live preview: GitHub-style tables and task lists, autosave, word count and export to .md or HTML. Runs in your browser.">
   <meta name="author" content="Muhammad Asim Saleem">
   <meta name="color-scheme" content="dark light">
   <meta name="theme-color" content="#030807" media="(prefers-color-scheme: dark)">
@@ -13,16 +13,16 @@
 
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Markdown Editor Live">
-  <meta property="og:title" content="Markdown Editor with Live Preview">
-  <meta property="og:description" content="Write Markdown and see it rendered as you type. Tables, task lists, autosave and export to .md or .html. Private: nothing leaves your browser.">
+  <meta property="og:title" content="Online Markdown Editor with Live Preview: Free and Private">
+  <meta property="og:description" content="Free online Markdown editor with live preview: GitHub-style tables and task lists, autosave, word count and export to .md or HTML. Runs in your browser.">
   <meta property="og:url" content="https://asimcreative.github.io/markdown-editor-live/">
   <meta property="og:image" content="https://asimcreative.github.io/markdown-editor-live/assets/og-image.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Markdown Editor Live: a split-pane editor with Markdown on the left and the rendered preview on the right">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Markdown Editor with Live Preview">
-  <meta name="twitter:description" content="Write Markdown and see it rendered as you type. Private, offline, free.">
+  <meta name="twitter:title" content="Online Markdown Editor with Live Preview: Free and Private">
+  <meta name="twitter:description" content="Free online Markdown editor with live preview: GitHub-style tables and task lists, autosave, word count and export to .md or HTML. Runs in your browser.">
   <meta name="twitter:image" content="https://asimcreative.github.io/markdown-editor-live/assets/og-image.png">
 
   <script type="application/ld+json">
@@ -30,14 +30,78 @@
     "@context": "https://schema.org",
     "@type": "WebApplication",
     "name": "Markdown Editor Live",
+    "alternateName": "Online Markdown Editor with Live Preview",
     "url": "https://asimcreative.github.io/markdown-editor-live/",
-    "description": "Split-pane Markdown editor with live preview, GFM tables and task lists, safe HTML output, autosave and export to .md or standalone .html. Runs entirely in the browser.",
+    "description": "Free online Markdown editor with live preview: GitHub-style tables and task lists, autosave, word count and export to .md or HTML. Runs in your browser.",
     "applicationCategory": "DeveloperApplication",
-    "operatingSystem": "Any",
+    "operatingSystem": "Any (web browser)",
     "browserRequirements": "Requires JavaScript",
     "isAccessibleForFree": true,
-    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
-    "author": { "@type": "Person", "name": "Muhammad Asim Saleem", "url": "https://www.asimsaleem.dev" }
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    },
+    "image": "https://asimcreative.github.io/markdown-editor-live/assets/og-image.png",
+    "codeRepository": "https://github.com/asimcreative/markdown-editor-live",
+    "license": "https://opensource.org/licenses/MIT",
+    "author": {
+      "@type": "Person",
+      "name": "Muhammad Asim Saleem",
+      "url": "https://www.asimsaleem.dev",
+      "sameAs": [
+        "https://github.com/asimcreative",
+        "https://www.linkedin.com/in/asimcreative"
+      ]
+    }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Is this Markdown editor free?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. It is free and open source under the MIT license, with no sign-up, no ads and no tracking. It is a single static page that runs in your browser."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Is my text uploaded anywhere?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "No. The Markdown is parsed and rendered by JavaScript in this page. There is no server, no analytics and no tracking. You can disconnect from the internet and keep writing."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Where is my draft stored?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "In your browser's local storage on this device only. Clearing site data removes it, so download a .md copy of anything important."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Can I use HTML inside the Markdown?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Raw HTML is shown as text instead of being run. This keeps pasted content from injecting scripts or tracking pixels into the preview or the exported page. Links that use javascript: or similar schemes are removed."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "What does the exported HTML file contain?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "A single page with the rendered document and its styles inline. It loads nothing from the internet (apart from images you linked) and blocks scripts with a Content-Security-Policy."
+        }
+      }
+    ]
   }
   </script>
 
@@ -119,10 +183,10 @@
 
   <main id="main">
     <section class="hero wrap" aria-labelledby="hero-title">
-      <h1 id="hero-title">Markdown editor with <span class="accent">live preview</span></h1>
+      <h1 id="hero-title">Online Markdown editor with <span class="accent">live preview</span></h1>
       <p class="lede">
-        Write Markdown on the left and watch it render on the right as you type. Tables, task lists,
-        code blocks and autosave included. Export a clean <code>.md</code> file or a standalone <code>.html</code> page.
+        A free online Markdown editor: write on the left and watch it render on the right as you type. Tables,
+        task lists, code blocks and autosave included. Export a clean <code>.md</code> file or a standalone <code>.html</code> page.
       </p>
       <ul class="chips" aria-label="Highlights">
         <li><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg> Nothing leaves your browser</li>
@@ -212,6 +276,8 @@
     </section>
 
     <section class="wrap info" aria-labelledby="how-title">
+      <div class="info-grid">
+        <div>
       <h2 id="how-title">How to use the Markdown editor</h2>
       <ol class="steps">
         <li><strong>Write or paste Markdown</strong> in the left pane, or open a <code>.md</code> file from your device. You can also drop a file onto the editor.</li>
@@ -220,7 +286,8 @@
         <li><strong>Keep your work.</strong> Your draft is saved in this browser as you type and comes back when you return. Download a <code>.md</code> file to keep a copy anywhere.</li>
         <li><strong>Publish.</strong> Download a standalone <code>.html</code> page with styles built in, or copy the HTML into your CMS or email.</li>
       </ol>
-
+        </div>
+        <div>
       <h2 id="syntax-title">Supported Markdown</h2>
       <div class="table-scroll">
         <table class="syntax">
@@ -242,24 +309,32 @@
         </table>
       </div>
 
-      <h2 id="faq-title">Questions</h2>
+        </div>
+      </div>
+
+      <h2 id="faq-title">About this tool and FAQ</h2>
+      <p class="faq-about">Markdown Editor Live is a free, open-source web tool by <a href="https://www.asimsaleem.dev">Muhammad Asim Saleem</a>. It uses its own small Markdown renderer, close to CommonMark with GitHub-style tables and task lists, and never passes raw HTML through. Everything runs in your browser.</p>
       <div class="faq">
-        <details>
-          <summary>Is my text uploaded anywhere?</summary>
+        <div class="faq-item">
+          <h3>Is this Markdown editor free?</h3>
+          <p>Yes. It is free and open source under the MIT license, with no sign-up, no ads and no tracking. It is a single static page that runs in your browser.</p>
+        </div>
+        <div class="faq-item">
+          <h3>Is my text uploaded anywhere?</h3>
           <p>No. The Markdown is parsed and rendered by JavaScript in this page. There is no server, no analytics and no tracking. You can disconnect from the internet and keep writing.</p>
-        </details>
-        <details>
-          <summary>Where is my draft stored?</summary>
+        </div>
+        <div class="faq-item">
+          <h3>Where is my draft stored?</h3>
           <p>In your browser's local storage on this device only. Clearing site data removes it, so download a <code>.md</code> copy of anything important.</p>
-        </details>
-        <details>
-          <summary>Can I use HTML inside the Markdown?</summary>
+        </div>
+        <div class="faq-item">
+          <h3>Can I use HTML inside the Markdown?</h3>
           <p>Raw HTML is shown as text instead of being run. This keeps pasted content from injecting scripts or tracking pixels into the preview or the exported page. Links that use <code>javascript:</code> or similar schemes are removed.</p>
-        </details>
-        <details>
-          <summary>What does the exported HTML file contain?</summary>
+        </div>
+        <div class="faq-item">
+          <h3>What does the exported HTML file contain?</h3>
           <p>A single page with the rendered document and its styles inline. It loads nothing from the internet (apart from images you linked) and blocks scripts with a Content-Security-Policy.</p>
-        </details>
+        </div>
       </div>
     </section>
   </main>
