@@ -1,15 +1,12 @@
-# Markdown Editor Live
+# Markdown Editor Live: free online Markdown editor with live preview
 
-A fast, private Markdown editor with a live side-by-side preview. Write on the left, read on the right, then download a clean `.md` file or a standalone `.html` page. No sign-up, no server, works offline.
+Markdown Editor Live is a free, open-source online Markdown editor for writers and developers with a live side-by-side preview: write on the left, read on the right, then download a clean `.md` file or a standalone `.html` page. No sign-up, no server, works offline. Built by [Muhammad Asim Saleem](https://www.asimsaleem.dev).
 
 **Live demo:** https://asimcreative.github.io/markdown-editor-live/
 
-![Markdown Editor Live: Markdown on the left, rendered preview on the right](assets/og-image.png)
+[![CI](https://github.com/asimcreative/markdown-editor-live/actions/workflows/ci.yml/badge.svg)](https://github.com/asimcreative/markdown-editor-live/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-00a67d.svg)](LICENSE) ![No dependencies](https://img.shields.io/badge/dependencies-0-00a67d.svg) ![Runs in the browser](https://img.shields.io/badge/runs-in%20your%20browser-00a67d.svg)
 
-[![CI](https://github.com/asimcreative/markdown-editor-live/actions/workflows/ci.yml/badge.svg)](https://github.com/asimcreative/markdown-editor-live/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-00a67d.svg)](LICENSE)
-![No dependencies](https://img.shields.io/badge/dependencies-0-00a67d.svg)
-![Runs in the browser](https://img.shields.io/badge/runs-in%20your%20browser-00a67d.svg)
+![Markdown Editor Live with the Markdown source on the left, the rendered preview on the right, and word count and export buttons below](docs/screenshot.png)
 
 ## Features
 
@@ -54,6 +51,7 @@ Node 20 or newer is required.
 index.html              Page markup, SEO tags and the how-to section
 css/style.css           Page styles (themes, layout, responsive rules)
 assets/                 Favicon and social preview image
+docs/screenshot.png     Screenshot used in this README
 js/main.js              Wires the page together
 js/lib/                 Pure logic, no DOM: tested with node:test
   escape.js             HTML escaping, entity decoding, URL safety checks
@@ -76,6 +74,28 @@ tests/                  Unit tests
 2. Every piece of text goes through `escapeHtml()` on the way out, including attribute values such as titles, alt text and code languages.
 3. Link and image destinations are unescaped and entity-decoded first, then checked by `sanitizeUrl()`, which ignores whitespace and control characters when reading the scheme, the same way browsers do. Unsafe links keep their text but lose the `<a>`.
 4. The exported HTML file adds a `Content-Security-Policy` meta tag with `default-src 'none'`, so even a hand-edited export cannot run scripts.
+
+## FAQ
+
+### Is this Markdown editor free?
+
+Yes. It is free and open source under the MIT license, with no sign-up, no ads and no tracking. It is a single static page that runs in your browser.
+
+### Is my text uploaded anywhere?
+
+No. The Markdown is parsed and rendered by JavaScript in the page. There is no server, no analytics and no tracking, and you can disconnect from the internet and keep writing.
+
+### Where is my draft stored?
+
+In your browser's `localStorage` on this device only. Clearing site data removes it, so download a `.md` copy of anything important.
+
+### Does it support GitHub-flavored Markdown?
+
+It supports the GitHub-style extras most people use: tables with column alignment, task lists, strikethrough, fenced code blocks and bare URLs as links. Raw HTML is shown as text rather than rendered, for safety.
+
+### Can I export Markdown to HTML?
+
+Yes. Download a standalone `.html` page with the styles inline, or copy the rendered HTML into a CMS or email. The exported page loads nothing from the internet apart from images you linked and blocks scripts with a Content-Security-Policy.
 
 ## Contributing
 
