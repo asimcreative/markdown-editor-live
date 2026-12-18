@@ -22,6 +22,17 @@ test('ATX headings, closing hashes and ids', () => {
   assert.equal(md('## Plain', { headingIds: false }), '<h2>Plain</h2>\n');
 });
 
+test('heading ids stay unique when a heading text looks like a numbered id', () => {
+  assert.equal(
+    md('# Intro\n# Intro\n# Intro 1'),
+    '<h1 id="intro">Intro</h1>\n<h1 id="intro-1">Intro</h1>\n<h1 id="intro-1-1">Intro 1</h1>\n'
+  );
+  assert.equal(
+    md('# Intro 1\n# Intro\n# Intro'),
+    '<h1 id="intro-1">Intro 1</h1>\n<h1 id="intro">Intro</h1>\n<h1 id="intro-2">Intro</h1>\n'
+  );
+});
+
 test('setext headings', () => {
   assert.equal(md('Title\n=====', { headingIds: false }), '<h1>Title</h1>\n');
   assert.equal(md('Sub\n---', { headingIds: false }), '<h2>Sub</h2>\n');
