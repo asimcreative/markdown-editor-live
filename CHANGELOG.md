@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Fixed
+
+- Heading ids are now always unique. A heading whose own text produced an id that an earlier duplicate heading already had (`# Intro`, `# Intro`, `# Intro 1` gave `intro-1` twice) now gets the next free id (`intro-1-1`), so in-page links in the preview and in exported HTML point to the right heading.
+
 ## 1.0.0 - 2026-12-16
 
 ### Added

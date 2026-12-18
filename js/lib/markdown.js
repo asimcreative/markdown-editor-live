@@ -497,10 +497,18 @@ function renderBlocks(blocks, refs, options, ids) {
         const { html, plain } = parseInline(block.text, refs);
         let idAttr = '';
         if (options.headingIds) {
+          // Count up past ids that are already used, including ones an
+          // earlier heading got from its own text ("Intro 1" -> "intro-1").
           const base = slugify(plain);
-          const seen = ids.get(base) ?? 0;
+          let seen = ids.get(base) ?? 0;
+          let id = seen ? `${base}-${seen}` : base;
+          while (seen && ids.has(id)) {
+            seen += 1;
+            id = `${base}-${seen}`;
+          }
           ids.set(base, seen + 1);
-          idAttr = ` id="${escapeHtml(options.idPrefix + (seen ? `${base}-${seen}` : base))}"`;
+          if (id !== base) ids.set(id, (ids.get(id) ?? 0) + 1);
+          idAttr = ` id="${escapeHtml(options.idPrefix + id)}"`;
         }
         out += `<h${block.level}${idAttr}${lineAttr(block)}>${html}</h${block.level}>\n`;
         break;
