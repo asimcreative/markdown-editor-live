@@ -85,6 +85,18 @@ test('block quotes nest and allow lazy continuation', () => {
   assert.equal(md('> # Head', { headingIds: false }), '<blockquote>\n<h1>Head</h1>\n</blockquote>\n');
 });
 
+test('only an open paragraph continues lazily out of a block quote', () => {
+  const quote = (html) => `<blockquote>\n${html}\n</blockquote>\n`;
+  assert.equal(md('> # Note\ntext', { headingIds: false }), `${quote('<h1>Note</h1>')}<p>text</p>\n`);
+  assert.equal(md('> a\n> ---\ntext', { headingIds: false }), `${quote('<h2>a</h2>')}<p>text</p>\n`);
+  assert.equal(md('> ***\ntext'), `${quote('<hr />')}<p>text</p>\n`);
+  assert.equal(md('> ```\n> code\n> ```\ntext'), `${quote('<pre><code>code\n</code></pre>')}<p>text</p>\n`);
+  assert.equal(md('> ~~~\ntext'), `${quote('<pre><code></code></pre>')}<p>text</p>\n`);
+  assert.equal(md('>     code\ntext'), `${quote('<pre><code>code\n</code></pre>')}<p>text</p>\n`);
+  // Through nested containers, a paragraph still goes on.
+  assert.equal(md('> - item\nlazy'), quote('<ul>\n<li>item\nlazy</li>\n</ul>'));
+});
+
 test('link reference definitions are collected and removed', () => {
   const src = 'See [the docs].\n\n[the docs]: https://example.com/docs "Docs"';
   assert.equal(md(src), '<p>See <a href="https://example.com/docs" title="Docs">the docs</a>.</p>\n');

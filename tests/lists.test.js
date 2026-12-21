@@ -75,6 +75,11 @@ test('lazy continuation lines join the item paragraph', () => {
   assert.equal(md('- first\nlazy'), '<ul>\n<li>first\nlazy</li>\n</ul>\n');
 });
 
+test('text after a heading or code block in an item is not part of the item', () => {
+  assert.equal(md('- # Title\ntext', { headingIds: false }), '<ul>\n<li>\n<h1>Title</h1>\n</li>\n</ul>\n<p>text</p>\n');
+  assert.equal(md('- ```\n  code\n  ```\ntext'), '<ul>\n<li>\n<pre><code>code\n</code></pre>\n</li>\n</ul>\n<p>text</p>\n');
+});
+
 test('only ordered lists starting at 1 interrupt a paragraph', () => {
   assert.equal(md('The year\n2026. was good'), '<p>The year\n2026. was good</p>\n');
   assert.equal(md('Steps:\n1. go'), '<p>Steps:</p>\n<ol>\n<li>go</li>\n</ol>\n');

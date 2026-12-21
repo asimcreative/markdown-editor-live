@@ -8,6 +8,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 - Heading ids are now always unique. A heading whose own text produced an id that an earlier duplicate heading already had (`# Intro`, `# Intro`, `# Intro 1` gave `intro-1` twice) now gets the next free id (`intro-1-1`), so in-page links in the preview and in exported HTML point to the right heading.
 - An empty list item followed by a blank line no longer splits the list. `1. one`, `2.`, blank line, `3. three` was rendered as two lists, so the second one lost its place in the numbering; it is one list now, as CommonMark defines it.
+- Text right after a block quote or list item that ends in a heading, a rule or a code block is no longer pulled into it. `> # Note` followed by `text` put the text inside the quote, and text after a quoted code block became part of the quote as well. Only an unfinished paragraph continues without the `>` or the indent, as in CommonMark.
 
 ## 1.0.0 - 2026-12-16
 

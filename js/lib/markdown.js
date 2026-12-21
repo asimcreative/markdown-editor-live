@@ -173,6 +173,56 @@ function interruptsParagraph(t) {
 }
 
 /**
+ * Follows the lines of a quote or list item and tells whether the last one
+ * leaves a paragraph open, looking through nested quotes and list items.
+ * Only an open paragraph can go on lazily, that is without the `>` or the
+ * indent: text after a heading, a rule or a code block starts a new block
+ * outside the container. The lines are only looked at when asked, because
+ * most quotes and lists have no lazy lines at all.
+ */
+class OpenParagraph {
+  #open = false;
+
+  #seen = 0;
+
+  /** @type {RegExp | null} closes the fenced code block we are in */
+  #closer = null;
+
+  /** @param {Line[]} lines the content so far, without the container's own markers */
+  isOpenAfter(lines) {
+    for (; this.#seen < lines.length; this.#seen += 1) this.#add(lines[this.#seen].t);
+    return this.#open;
+  }
+
+  /** @param {string} t */
+  #add(t) {
+    let rest = t;
+    if (this.#closer) {
+      for (let depth = 0; depth <= MAX_NESTING && RE_QUOTE.test(rest); depth += 1) rest = rest.replace(RE_QUOTE, '$1');
+      if (this.#closer.test(rest)) this.#closer = null;
+      this.#open = false;
+      return;
+    }
+    if (!this.#open && indentOf(rest) >= 4) return;
+    for (let depth = 0; depth <= MAX_NESTING; depth += 1) {
+      const quote = RE_QUOTE.exec(rest);
+      const item = quote || RE_HR.test(rest) ? null : matchListItem(rest);
+      if (!quote && !item) break;
+      this.#open = false;
+      rest = quote ? expandLeadingTabs(quote[1]) : (item?.first ?? '');
+    }
+    const fence = RE_FENCE.exec(rest);
+    if (fence && !(fence[2][0] === '`' && fence[3].includes('`'))) {
+      this.#closer = new RegExp(`^ *${fence[2][0]}{${fence[2].length},}[ \\t]*$`);
+      this.#open = false;
+      return;
+    }
+    const heading = RE_ATX.test(rest) || (this.#open && RE_SETEXT.test(rest));
+    this.#open = !isBlank(rest) && !heading && !RE_HR.test(rest) && (this.#open || indentOf(rest) < 4);
+  }
+}
+
+/**
  * Pull link reference definitions off the front of a paragraph.
  *
  * @param {string} text
@@ -292,6 +342,7 @@ function parseBlocks(lines, refs, depth = 0) {
     if (RE_QUOTE.test(t)) {
       /** @type {Line[]} */
       const inner = [];
+      const paragraph = new OpenParagraph();
       while (i < lines.length) {
         const line = lines[i];
         const quoted = RE_QUOTE.exec(line.t);
@@ -300,8 +351,7 @@ function parseBlocks(lines, refs, depth = 0) {
           i += 1;
           continue;
         }
-        const prev = inner[inner.length - 1];
-        if (prev && !isBlank(prev.t) && !interruptsParagraph(line.t)) {
+        if (!interruptsParagraph(line.t) && paragraph.isOpenAfter(inner)) {
           inner.push(line);
           i += 1;
           continue;
@@ -327,6 +377,7 @@ function parseBlocks(lines, refs, depth = 0) {
 
         /** @type {Line[]} */
         const itemLines = [{ t: item.first, n: head.n }];
+        const paragraph = new OpenParagraph();
         i += 1;
         while (i < lines.length) {
           const line = lines[i];
@@ -342,8 +393,7 @@ function parseBlocks(lines, refs, depth = 0) {
             i += 1;
             continue;
           }
-          const prev = itemLines[itemLines.length - 1];
-          if (!isBlank(prev.t) && !matchListItem(line.t) && !interruptsParagraph(line.t)) {
+          if (!matchListItem(line.t) && !interruptsParagraph(line.t) && paragraph.isOpenAfter(itemLines)) {
             itemLines.push(line);
             i += 1;
             continue;
