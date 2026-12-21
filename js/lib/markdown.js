@@ -356,7 +356,12 @@ function parseBlocks(lines, refs, depth = 0) {
           itemLines.pop();
           blankBefore = true;
         }
-        if (i < lines.length && isBlank(lines[i].t)) blankBefore = true;
+        // Step over the blank lines after an empty item, so the next item
+        // joins this list instead of starting a new one at its own number.
+        while (i < lines.length && isBlank(lines[i].t)) {
+          blankBefore = true;
+          i += 1;
+        }
 
         /** @type {boolean | null} */
         let task = null;
