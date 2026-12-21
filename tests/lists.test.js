@@ -23,6 +23,16 @@ test('a blank line between items makes the list loose', () => {
   assert.equal(md('- a\n\n  second para'), '<ul>\n<li>\n<p>a</p>\n<p>second para</p>\n</li>\n</ul>\n');
 });
 
+test('an empty item followed by a blank line does not split the list', () => {
+  assert.equal(
+    md('1. one\n2.\n\n3. three'),
+    '<ol>\n<li>\n<p>one</p>\n</li>\n<li>\n</li>\n<li>\n<p>three</p>\n</li>\n</ol>\n',
+  );
+  // CommonMark example 315.
+  assert.equal(md('* a\n*\n\n* c').match(/<ul>/g).length, 1);
+  assert.equal(md('- a\n-\n\ntext'), '<ul>\n<li>a</li>\n<li></li>\n</ul>\n<p>text</p>\n');
+});
+
 test('nested lists by indentation', () => {
   assert.equal(
     md('- a\n  - b\n    - c\n- d'),
