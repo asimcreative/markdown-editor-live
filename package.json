@@ -1,6 +1,6 @@
 {
   "name": "markdown-editor-live",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Split-pane Markdown editor with live preview, GFM tables and task lists, safe HTML output, autosave and export to .md or standalone .html. Runs entirely in the browser.",
   "type": "module",
   "private": true,
