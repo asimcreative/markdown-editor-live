@@ -55,6 +55,32 @@ export function clearDraft(storage) {
 }
 
 /**
+ * Remember whether this page has edits that are not stored yet. All tabs
+ * share one draft, so a tab that was only looked at must not write its older
+ * text over what another tab saved when it is hidden or closed.
+ *
+ * @param {() => boolean} save Writes the draft; true when it worked.
+ */
+export function trackUnsaved(save) {
+  let dirty = false;
+  const saveNow = () => {
+    const ok = save();
+    dirty = !ok;
+    return ok;
+  };
+  return {
+    edited() {
+      dirty = true;
+    },
+    save: saveNow,
+    /** Save only if something was edited since the last successful save. */
+    flush() {
+      if (dirty) saveNow();
+    },
+  };
+}
+
+/**
  * Status bar text for the last save.
  *
  * @param {number} savedAt

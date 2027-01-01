@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DRAFT_KEY, clearDraft, describeSave, loadDraft, saveDraft } from '../js/lib/storage.js';
+import { DRAFT_KEY, clearDraft, describeSave, loadDraft, saveDraft, trackUnsaved } from '../js/lib/storage.js';
 
 function memoryStorage() {
   /** @type {Map<string, string>} */
@@ -60,6 +60,31 @@ test('clearDraft removes the draft', () => {
   saveDraft(storage, 'x');
   clearDraft(storage);
   assert.equal(loadDraft(storage), null);
+});
+
+test('a tab without edits does not overwrite a newer draft when hidden', () => {
+  const storage = memoryStorage();
+  const olderTab = trackUnsaved(() => saveDraft(storage, 'old text').ok);
+  saveDraft(storage, 'newer text from another tab');
+  olderTab.flush();
+  assert.equal(loadDraft(storage)?.text, 'newer text from another tab');
+});
+
+test('flush saves pending edits once, and again after a failed save', () => {
+  let calls = 0;
+  let works = false;
+  const autosave = trackUnsaved(() => {
+    calls += 1;
+    return works;
+  });
+  autosave.edited();
+  autosave.flush();
+  works = true;
+  autosave.flush();
+  autosave.flush();
+  assert.equal(calls, 2);
+  assert.equal(autosave.save(), true, 'an explicit save always writes');
+  assert.equal(calls, 3);
 });
 
 test('describeSave gives a relative time', () => {

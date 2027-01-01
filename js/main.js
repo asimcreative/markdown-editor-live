@@ -3,7 +3,7 @@ import { render } from './lib/markdown.js';
 import { PREVIEW_CSS } from './lib/preview-css.js';
 import { SAMPLE } from './lib/sample.js';
 import { documentStats, formatReadingTime, plural } from './lib/stats.js';
-import { describeSave, loadDraft, saveDraft } from './lib/storage.js';
+import { describeSave, loadDraft, saveDraft, trackUnsaved } from './lib/storage.js';
 import { announce, copyText, debounce, downloadText, toast } from './ui/dom.js';
 import { applyState, initEditor } from './ui/editor.js';
 import { initPreviewTheme, initViewSwitch } from './ui/options.js';
@@ -104,7 +104,7 @@ function showSaveState() {
   }
 }
 
-function saveNow() {
+function writeDraft() {
   const result = saveDraft(storage(), source.value);
   if (result.ok) {
     lastSaved = result.savedAt;
@@ -116,17 +116,18 @@ function saveNow() {
   return result.ok;
 }
 
-const saveSoon = debounce(saveNow, 600);
+const autosave = trackUnsaved(writeDraft);
+const saveSoon = debounce(autosave.save, 600);
 setInterval(showSaveState, 15_000);
 
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'hidden') saveNow();
+  if (document.visibilityState === 'hidden') autosave.flush();
 });
 
 source.addEventListener('keydown', (event) => {
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
     event.preventDefault();
-    if (saveNow()) toast('Draft saved in this browser');
+    if (autosave.save()) toast('Draft saved in this browser');
     else toast('Could not save here. Download a .md copy instead.', 'error');
   }
 });
@@ -225,6 +226,7 @@ preview.addEventListener('click', (event) => {
 
 source.addEventListener('input', () => {
   scheduleUpdate();
+  autosave.edited();
   saveSoon();
 });
 initEditor(source, /** @type {HTMLElement} */ (document.getElementById('toolbar')));
